@@ -376,13 +376,13 @@ public class UgcNoteTests
     }
 
     [Theory]
-    [InlineData("UC", "AIR")]
-    [InlineData("UL", "AUL")]
-    [InlineData("UR", "AUR")]
-    [InlineData("DC", "ADW")]
-    [InlineData("DL", "ADL")]
-    [InlineData("DR", "ADR")]
-    public async Task Air_DirectionSurvivesC2sConversion(string ugcDirection, string c2sId)
+    [InlineData("UC", "AIR", Color.PNK)]
+    [InlineData("UL", "AUL", Color.PNK)]
+    [InlineData("UR", "AUR", Color.PNK)]
+    [InlineData("DC", "ADW", Color.GRN)]
+    [InlineData("DL", "ADL", Color.GRN)]
+    [InlineData("DR", "ADR", Color.GRN)]
+    public async Task Air_DirectionAndInvertedColorSurviveC2sConversion(string ugcDirection, string c2sId, Color color)
     {
         var chart = await Parse($"#0'480:t64\n#0'480:a64{ugcDirection}I\n");
 
@@ -391,6 +391,30 @@ public class UgcNoteTests
         Assert.True(convert.Succeeded, convert.ToString());
         var air = Assert.Single(convert.Value!.Notes.OfType<Chart.Models.c2s.Air>());
         Assert.Equal(c2sId, air.Id);
+        Assert.Equal(color, air.Color);
+    }
+
+    [Theory]
+    [InlineData("H64N\n#480:s", 'I', Color.PNK)]
+    [InlineData("S6428N\n#480:s6428", 'I', Color.PNK)]
+    [InlineData("H64I\n#480:s", 'N', Color.DEF)]
+    [InlineData("S6428I\n#480:s6428", 'N', Color.DEF)]
+    public async Task LongAir_InheritsDownArrowInversion(string action, char flag, Color color)
+    {
+        var chart = await Parse($"#0'0:t64\n#0'0:a64DC{flag}\n#0'0:{action}\n");
+        Assert.Empty(chart.Notes.Children.OfType<Air>());
+        if (action.StartsWith('H'))
+        {
+            var hold = Assert.Single(chart.Notes.Children.OfType<AirHold>());
+            Assert.Equal(AirDirection.DW, hold.Direction);
+            Assert.Equal(color, hold.Color);
+        }
+        else
+        {
+            var slide = Assert.Single(chart.Notes.Children.OfType<AirSlide>());
+            Assert.Equal(AirDirection.DW, slide.Direction);
+            Assert.Equal(color, slide.Color);
+        }
     }
 
     [Fact]

@@ -16,15 +16,59 @@ namespace PenguinTools.Tests.Parser;
 public sealed class AirInversionTests
 {
     [Theory]
-    [InlineData(false, false, false)]
-    [InlineData(false, false, true)]
-    [InlineData(false, true, false)]
-    [InlineData(false, true, true)]
-    [InlineData(true, false, false)]
-    [InlineData(true, false, true)]
-    [InlineData(true, true, false)]
-    [InlineData(true, true, true)]
-    public async Task ArrowInversionAppliesToTheWholeLongNote(bool slide, bool inverted, bool longRecordFlag)
+    [InlineData("UCI", AirDirection.IR, Color.PNK)]
+    [InlineData("DCN", AirDirection.DW, Color.DEF)]
+    [InlineData("DCI", AirDirection.DW, Color.GRN)]
+    [InlineData("DLI", AirDirection.DL, Color.GRN)]
+    [InlineData("DRI", AirDirection.DR, Color.GRN)]
+    public async Task StandaloneAirInversionSurvivesEditorRoundTrip(string suffix, AirDirection direction, Color color)
+    {
+        var ugc = TestTempPaths.Create(".ugc");
+        var binary = TestTempPaths.Create(".mgxc");
+        var ct = TestContext.Current.CancellationToken;
+        try
+        {
+            await File.WriteAllTextAsync(ugc, $"@VER\t8\n@TICKS\t480\n@BPM\t0'0\t120\n@BEAT\t0\t4\t4\n#0'480:t64\n#0'480:a64{suffix}\n", ct);
+            var parsed = await new UgcParser(new(ugc, TestAssets.Load()), TestMediaTool.Instance).ParseAsync(ct);
+            Assert.True(parsed.Succeeded, parsed.ToString());
+            var air = Assert.Single(parsed.Value!.Notes.Children.OfType<U.Air>());
+            Assert.Equal(direction, air.Direction);
+            Assert.Equal(color, air.Color);
+
+            var written = await new MgxcChartWriter(new(binary, parsed.Value)).WriteAsync(ct);
+            Assert.True(written.Succeeded, written.ToString());
+            Assert.DoesNotContain(written.Diagnostics.Diagnostics, d => d.Severity == Severity.Warning);
+            var bytes = await File.ReadAllBytesAsync(binary, ct);
+            var arrow = Assert.Single(NoteRecordPositions(bytes), i => bytes[i] == 7);
+            Assert.Equal(suffix.EndsWith('I') ? 1 : 0, bytes[arrow + 3]);
+
+            var readBack = await new MgxcParser(new(binary, TestAssets.Load()), TestMediaTool.Instance).ParseAsync(ct);
+            Assert.True(readBack.Succeeded, readBack.ToString());
+            air = Assert.Single(readBack.Value!.Notes.Children.OfType<U.Air>());
+            Assert.Equal(direction, air.Direction);
+            Assert.Equal(color, air.Color);
+
+            var exported = await new UgcChartWriter(ugc, readBack.Value).WriteAsync(ct);
+            Assert.True(exported.Succeeded, exported.ToString());
+            Assert.DoesNotContain(exported.Diagnostics.Diagnostics, d => d.Severity == Severity.Warning);
+            var lines = await File.ReadAllLinesAsync(ugc, ct);
+            Assert.EndsWith(suffix, Assert.Single(lines, line => line.Contains(":a", StringComparison.Ordinal)));
+        }
+        finally { File.Delete(ugc); File.Delete(binary); }
+    }
+
+    [Theory]
+    [InlineData(false, false, false, AirDirection.IR)]
+    [InlineData(false, false, true, AirDirection.IR)]
+    [InlineData(false, true, false, AirDirection.IR)]
+    [InlineData(false, true, true, AirDirection.IR)]
+    [InlineData(true, false, false, AirDirection.IR)]
+    [InlineData(true, false, true, AirDirection.IR)]
+    [InlineData(true, true, false, AirDirection.IR)]
+    [InlineData(true, true, true, AirDirection.IR)]
+    [InlineData(false, true, false, AirDirection.DW)]
+    [InlineData(true, true, false, AirDirection.DW)]
+    public async Task ArrowInversionAppliesToTheWholeLongNote(bool slide, bool inverted, bool longRecordFlag, AirDirection direction)
     {
         var input = TestTempPaths.Create(".mgxc");
         var binary = TestTempPaths.Create(".mgxc");
@@ -32,7 +76,7 @@ public sealed class AirInversionTests
         var ct = TestContext.Current.CancellationToken;
         try
         {
-            Assert.True((await new MgxcChartWriter(new(input, Chart(slide, Color.DEF))).WriteAsync(ct)).Succeeded);
+            Assert.True((await new MgxcChartWriter(new(input, Chart(slide, Color.DEF, direction))).WriteAsync(ct)).Succeeded);
             var bytes = await File.ReadAllBytesAsync(input, ct);
             var (arrow, body) = Positions(bytes);
             bytes[arrow + 3] = (byte)(inverted ? 1 : 0);
@@ -154,7 +198,7 @@ public sealed class AirInversionTests
         Assert.Equal(expected, slide.Color);
     }
 
-    private static U.Chart Chart(bool slide, Color color)
+    private static U.Chart Chart(bool slide, Color color, AirDirection direction = AirDirection.IR)
     {
         var chart = new U.Chart();
         chart.Meta.Title = "AIR inversion";
@@ -164,7 +208,9 @@ public sealed class AirInversionTests
         chart.Events.AppendChild(new U.BpmEvent { Tick = 0, Bpm = 120 });
         chart.Events.AppendChild(new U.BeatEvent { Bar = 0 });
         var tap = new U.Tap { Tick = 480, Lane = 2, Width = 4 };
-        U.NegativeNote air = slide ? new U.AirSlide { Color = color, Height = 80 } : new U.AirHold { Color = color };
+        U.NegativeNote air = slide
+            ? new U.AirSlide { Color = color, Direction = direction, Height = 80 }
+            : new U.AirHold { Color = color, Direction = direction };
         if (slide)
         {
             air.AppendChild(new U.AirSlideJoint { Tick = 960, Lane = 4, Width = 4, Height = 160 });
@@ -197,16 +243,21 @@ public sealed class AirInversionTests
 
     private static (int Arrow, int Body) Positions(byte[] bytes)
     {
+        var records = NoteRecordPositions(bytes);
+        var arrow = Assert.Single(records, i => bytes[i] == 7);
+        var body = Assert.Single(records, i => bytes[i] is 8 or 9 && bytes[i + 1] == 1);
+        return (arrow, body);
+    }
+
+    private static IEnumerable<int> NoteRecordPositions(byte[] bytes)
+    {
         Assert.True(bytes.AsSpan(0, 4).SequenceEqual("MGXC"u8));
         for (var position = 12; position < bytes.Length;)
         {
             var size = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(position + 4));
             if (bytes.AsSpan(position, 4).SequenceEqual("dat2"u8))
             {
-                var records = Enumerable.Range(0, size / 20).Select(i => position + 8 + i * 20).ToArray();
-                var arrow = Assert.Single(records, i => bytes[i] == 7);
-                var body = Assert.Single(records, i => bytes[i] is 8 or 9 && bytes[i + 1] == 1);
-                return (arrow, body);
+                return Enumerable.Range(0, size / 20).Select(i => position + 8 + i * 20);
             }
             position += 8 + size;
         }
