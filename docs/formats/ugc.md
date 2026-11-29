@@ -125,7 +125,7 @@ An EXTAP fully covering a HOLD or SLIDE head sets its EX effect, including when 
 
 FLICK autoplay direction is `A` Auto, `L` Left, or `R` Right.
 
-AIR directions are `UC` Up, `UL` Up-left, `UR` Up-right, `DC` Down, `DL` Down-left, and `DR` Down-right. AIR, AIR-HOLD, and AIR-SLIDE colors are `N` Normal or `I` Inverted.
+AIR directions are `UC` Up, `UL` Up-left, `UR` Up-right, `DC` Down, `DL` Down-left, and `DR` Down-right. `N` uses the default color for that direction. `I` makes upward arrows pink and downward arrows green. AIR-HOLD and AIR-SLIDE use `N` for the default color and `I` for pink.
 
 AIR-CRUSH colors are:
 

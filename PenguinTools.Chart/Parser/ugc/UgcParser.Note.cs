@@ -150,10 +150,11 @@ public partial class UgcParser
             return;
         }
 
+        var direction = UgcPayload.AirDirectionCode(extras.AsSpan(0, 2));
         var air = new UmgrModel.Air
         {
-            Direction = UgcPayload.AirDirectionCode(extras.AsSpan(0, 2)),
-            Color = UgcPayload.AirColorChar(extras[2]),
+            Direction = direction,
+            Color = UgcPayload.AirColorChar(extras[2], direction),
             Timeline = _currentTimeline,
             Tick = absTick,
             Lane = x,
@@ -192,7 +193,7 @@ public partial class UgcParser
             oldAir.Lane == x && oldAir.Width == w)
         {
             airHold.Direction = oldAir.Direction;
-            airHold.Color = oldAir.Color;
+            airHold.Color = AirInversion.LongNoteColor(oldAir.Color);
             oldAir.Parent?.RemoveChild(oldAir);
             _lastNote = oldAir.PairNote;
         }
@@ -232,7 +233,7 @@ public partial class UgcParser
             oldAir.Lane == x && oldAir.Width == w)
         {
             airSlide.Direction = oldAir.Direction;
-            airSlide.Color = oldAir.Color;
+            airSlide.Color = AirInversion.LongNoteColor(oldAir.Color);
             oldAir.Parent?.RemoveChild(oldAir);
             _lastNote = oldAir.PairNote;
         }

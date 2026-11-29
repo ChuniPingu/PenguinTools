@@ -219,9 +219,9 @@ public partial class MgxcParser
         }, true);
     }
 
-    private static UmgrModel.Air CreateAir(Direction direction, ExAttr exAttr) => new()
+    private static UmgrModel.Air CreateAir(Direction direction, ExAttr exAttr)
     {
-        Direction = direction switch
+        var airDirection = direction switch
         {
             Direction.Up => AirDirection.IR,
             Direction.Down => AirDirection.DW,
@@ -230,9 +230,13 @@ public partial class MgxcParser
             Direction.DownLeft => AirDirection.DL,
             Direction.DownRight => AirDirection.DR,
             _ => AirDirection.IR
-        },
-        Color = exAttr == ExAttr.Invert ? Color.PNK : Color.DEF
-    };
+        };
+        return new UmgrModel.Air
+        {
+            Direction = airDirection,
+            Color = exAttr == ExAttr.Invert ? AirInversion.InvertedColor(airDirection) : Color.DEF
+        };
+    }
 
     private (int X, int Width, decimal Height) ReadNoteGeometry(BinaryReader reader)
     {
@@ -319,7 +323,7 @@ public partial class MgxcParser
         var note = new UmgrModel.AirHold { Height = height };
         if (TakeLastAir() is { } air)
         {
-            note.Color = air.Color;
+            note.Color = AirInversion.LongNoteColor(air.Color);
             note.Direction = air.Direction;
         }
         return note;
@@ -330,7 +334,7 @@ public partial class MgxcParser
         var note = new UmgrModel.AirSlide { Height = height };
         if (TakeLastAir() is { } air)
         {
-            note.Color = air.Color;
+            note.Color = AirInversion.LongNoteColor(air.Color);
             note.Direction = air.Direction;
         }
         return note;

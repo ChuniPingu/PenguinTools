@@ -49,7 +49,8 @@ public sealed class UgcChartWriter(string path, U.Chart source)
         ExEffect.BS => 'I',
         _ => 'U'
     };
-    private static char AirColor(Color color) => color == Color.PNK ? 'I' : 'N';
+    private static char AirColor(Color color, AirDirection direction = AirDirection.IR) =>
+        color == AirInversion.InvertedColor(direction) ? 'I' : 'N';
     private static char CrashColor(Color color) => color switch
     {
         Color.PNK => 'Y',
@@ -252,7 +253,7 @@ public sealed class UgcChartWriter(string path, U.Chart source)
             U.Damage => "d" + xy,
             U.Hold => "h" + xy,
             U.Slide slide => "s" + xy + (slide.NoLine ? "Z" : "0"),
-            U.Air a => $"a{xy}{Direction(a.Direction)}{AirColor(a.Color)}",
+            U.Air a => $"a{xy}{Direction(a.Direction)}{AirColor(a.Color, a.Direction)}",
             U.AirHold a => "H" + xy + AirColor(a.Color),
             U.AirSlide a => "S" + xy + Height(a.Height) + AirColor(a.Color),
             U.AirCrash a => "C" + xy + Height(a.Height) + CrashColor(a.Color) + AirCrashAxisSuffix(a.Attr) + "," + (a.Density == int.MaxValue ? "$" : a.Density.Original.ToString(CultureInfo.InvariantCulture)),

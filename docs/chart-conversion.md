@@ -63,7 +63,7 @@ UMIGURI ignores SPDMOD on a timeline without a TIL definition. Margrete can crea
 
 MGXC retains Bezier handles; UGC and C2S expand curves. Unsupported geometry, AIR colors, and meter changes are approximated with `diag.warn.editor_approximation`; original values are retained in checksum-validated metadata. SLIDE line visibility follows the start without a warning.
 
-For AIR-HOLD and AIR-SLIDE, Invert is set on the AIR arrow and applies to the entire long note. MGXC input uses the leading AIR record's inversion, and MGXC, UGC, and C2S output retain it for the whole note. The long-note record does not provide an independent body-color setting.
+Standalone AIR uses C2S `DEF` for the direction's default color, `PNK` for inverted upward arrows, and `GRN` for inverted downward arrows. AIR-HOLD and AIR-SLIDE use `PNK` for the inverted long note. When a leading AIR record is present, it controls the long note's inversion.
 
 Saved C2S record order is restored only when it preserves paths and AIR relationships. C2S judgement totals are recalculated from the final emitted records, including accepted AIR attachments, `PROGJUDGE_AER`, and tutorial stop exclusions. Compressed round-trip metadata has a 64 MiB decoded-size limit.
 

@@ -401,7 +401,7 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
             })
         {
             WriteAirActionCarrier(bw, air);
-            WriteAirBase(bw, air.Direction, air.Color, air);
+            WriteAirBase(bw, air.Direction, AirEx(air.Color, air.Direction), air);
             return;
         }
 
@@ -410,8 +410,7 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
             return;
         }
 
-        WriteNote(bw, new NoteFormat(NoteType.Air, LongAttr.None, AirDir(air.Direction), AirEx(air.Color), 0),
-            new NotePosition(air.Lane, air.Width, DefaultHeight, air.Tick.Original, air.Timeline));
+        WriteAirBase(bw, air.Direction, AirEx(air.Color, air.Direction), air);
     }
 
     private void WriteAirHoldNote(BinaryWriter bw, UmgrModel.AirHold airHold)
@@ -553,8 +552,7 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
             return;
         }
 
-        WriteNote(bw, new NoteFormat(NoteType.Air, LongAttr.None, AirDir(air.Direction), AirEx(air.Color), 0),
-            new NotePosition(air.Lane, air.Width, DefaultHeight, air.Tick.Original, air.Timeline));
+        WriteAirBase(bw, air.Direction, AirEx(air.Color, air.Direction), air);
     }
 
     private void WriteAirHold(
@@ -562,8 +560,9 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         UmgrModel.AirHold airHold)
     {
         _chart.Extras.AirAppearances.Add(new AirAppearance(ChartExtras.AirKey(airHold), airHold.Color, airHold.Direction));
-        WriteAirBase(bw, airHold.Direction, airHold.Color, airHold);
-        WriteNote(bw, new NoteFormat(NoteType.AirHold, LongAttr.Begin, Direction.Up, AirEx(airHold.Color), 0),
+        var inversion = AirEx(airHold.Color);
+        WriteAirBase(bw, airHold.Direction, inversion, airHold);
+        WriteNote(bw, new NoteFormat(NoteType.AirHold, LongAttr.Begin, Direction.Up, inversion, 0),
             new NotePosition(airHold.Lane, airHold.Width, AirHoldHeight(airHold.Height), airHold.Tick.Original, airHold.Timeline));
 
         var airHoldJoints =
@@ -585,8 +584,9 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         UmgrModel.AirSlide airSlide)
     {
         _chart.Extras.AirAppearances.Add(new AirAppearance(ChartExtras.AirKey(airSlide), airSlide.Color, airSlide.Direction));
-        WriteAirBase(bw, airSlide.Direction, airSlide.Color, airSlide);
-        WriteNote(bw, new NoteFormat(NoteType.AirSlide, LongAttr.Begin, Direction.Up, AirEx(airSlide.Color), 0),
+        var inversion = AirEx(airSlide.Color);
+        WriteAirBase(bw, airSlide.Direction, inversion, airSlide);
+        WriteNote(bw, new NoteFormat(NoteType.AirSlide, LongAttr.Begin, Direction.Up, inversion, 0),
             new NotePosition(airSlide.Lane, airSlide.Width, Height(airSlide.Height), airSlide.Tick.Original, airSlide.Timeline));
 
         var airSlideJoints =
@@ -627,10 +627,10 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
     private static void WriteAirBase(
         BinaryWriter bw,
         AirDirection direction,
-        Color color,
+        ExAttr inversion,
         UmgrModel.NegativeNote action)
     {
-        WriteNote(bw, new NoteFormat(NoteType.Air, LongAttr.None, AirDir(direction), AirEx(color), 0),
+        WriteNote(bw, new NoteFormat(NoteType.Air, LongAttr.None, AirDir(direction), inversion, 0),
             new NotePosition(action.Lane, action.Width, DefaultHeight, action.Tick.Original, action.Timeline));
     }
 
@@ -705,7 +705,8 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
     };
 
 
-    private static ExAttr AirEx(Color color) => color is Color.PNK ? ExAttr.Invert : ExAttr.None;
+    private static ExAttr AirEx(Color color, AirDirection direction = AirDirection.IR) =>
+        color == AirInversion.InvertedColor(direction) ? ExAttr.Invert : ExAttr.None;
 
     private static sbyte CrushVariation(Color color) => color switch
     {

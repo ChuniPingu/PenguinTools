@@ -78,15 +78,8 @@ internal static class UgcPayload
         };
     }
 
-    public static Color AirColorChar(char c)
-    {
-        return c switch
-        {
-            'N' => Color.DEF, // normal
-            'I' => Color.PNK, // inverted
-            _ => Color.DEF
-        };
-    }
+    public static Color AirColorChar(char c, AirDirection direction = AirDirection.IR) =>
+        c == 'I' ? AirInversion.InvertedColor(direction) : Color.DEF;
 
     public static int AirCrashInterval(string s)
     {

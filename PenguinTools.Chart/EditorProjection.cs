@@ -94,7 +94,8 @@ internal static class EditorProjection
             var maxHeight = ugc ? 1295 : ushort.MaxValue;
             SetHeight(note, Math.Clamp(decimal.Round(height, 0, MidpointRounding.AwayFromZero), 0, maxHeight));
         }
-        if (GetColor(note) is not (null or Color.DEF or Color.PNK))
+        if (GetColor(note) is { } color && color != Color.DEF &&
+            color != AirInversion.InvertedColor(note is U.Air air ? air.Direction : AirDirection.IR))
         {
             SetColor(note, Color.DEF);
         }
