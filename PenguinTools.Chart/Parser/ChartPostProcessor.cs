@@ -531,6 +531,26 @@ internal sealed partial class ChartPostProcessor(UmgrModel.Chart chart, IDiagnos
         _hasMetaBackground = true;
     }
 
+    private void MetaNotesFieldColorHandler(string[] args)
+    {
+        switch (args)
+        {
+            case ["auto"]:
+                chart.Meta.NotesFieldColors = null;
+                break;
+            case ["default"]:
+                chart.Meta.NotesFieldColors = NotesFieldColors.Neutral;
+                break;
+            case [var first, var second] when NotesFieldColors.TryParseRgb(first, out var a) &&
+                                              NotesFieldColors.TryParseRgb(second, out var b):
+                chart.Meta.NotesFieldColors = new(a, b);
+                break;
+            default:
+                WarnInvalidMeta("nf_color", args);
+                break;
+        }
+    }
+
     private void MetaBackgroundOffsetHandler(string[] args)
     {
         if (!HasSingleArgument("bg_offset", args))
@@ -626,6 +646,9 @@ internal sealed partial class ChartPostProcessor(UmgrModel.Chart chart, IDiagnos
                 break;
             case "bg":
                 MetaBackgroundHandler(value);
+                break;
+            case "nf_color":
+                MetaNotesFieldColorHandler(value);
                 break;
             case "bg_offset":
                 MetaBackgroundOffsetHandler(value);

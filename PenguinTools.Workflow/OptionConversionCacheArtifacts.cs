@@ -151,7 +151,9 @@ internal static class OptionConversionCacheArtifacts
         return new Dictionary<string, string?>
         {
             ["kind"] = "stage",
-            [RecipeVersionKey] = "3",
+            [RecipeVersionKey] = "4",
+            ["notesFieldColorA"] = book.BookMeta.NotesFieldColors?.A.ToString("X6", CultureInfo.InvariantCulture),
+            ["notesFieldColorB"] = book.BookMeta.NotesFieldColors?.B.ToString("X6", CultureInfo.InvariantCulture),
             ["stageId"] = book.StageId?.ToString(CultureInfo.InvariantCulture),
             ["backgroundOffset"] = OptionConversionCacheValidator.FormatInvariant(book.BookMeta.BackgroundOffset),
             ["notesFieldLine.id"] = book.NotesFieldLine.Id.ToString(CultureInfo.InvariantCulture),

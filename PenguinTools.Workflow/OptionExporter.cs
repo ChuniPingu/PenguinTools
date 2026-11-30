@@ -157,7 +157,10 @@ public static class OptionExporter
                 book.StageId,
                 outputPaths.StageFolder,
                 book.NotesFieldLine,
-                book.BookMeta.BackgroundOffset),
+                book.BookMeta.BackgroundOffset)
+            {
+                NotesFieldColors = book.BookMeta.NotesFieldColors
+            },
             ctx.Images);
         var builtStage = await stageConverter.BuildAsync(ct);
         diagnostics.Report(builtStage.Diagnostics);

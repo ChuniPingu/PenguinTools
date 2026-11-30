@@ -77,8 +77,39 @@ public sealed class ImageServiceIntegrationTests : IDisposable
             cursor = chunk.Offset + chunk.Length;
         }
         Assert.Equal(original[cursor..], output[cursor..]);
-        Assert.Equal(ImageService.ReadTemplate("nf_dummy.afb"), await File.ReadAllBytesAsync(notes, Ct));
+        Assert.DoesNotContain("--palette", arguments);
+        var expectedNotes = ImageService.ReadTemplate("nf_dummy.afb");
+        expectedNotes.AsSpan(0x44C, 3).Fill(30);
+        expectedNotes.AsSpan(0xB94, 3).Fill(80);
+        Assert.Equal(expectedNotes, await File.ReadAllBytesAsync(notes, Ct));
         Assert.Empty(Directory.EnumerateDirectories(Workspace));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Stage_ColorSelectionChangesOnlyTheTwoRgbFields(bool automatic)
+    {
+        var process = new RecordingProcess();
+        var background = Path.Combine(_root.FullName, "red.png");
+        await File.WriteAllBytesAsync(background, RasterFixtures.Png(255, 0, 0, 255, srgb: true), Ct);
+        var notes = Path.Combine(_root.FullName, "notes.afb");
+        var manual = new Core.Metadata.NotesFieldColors(0x0012FE, 0xFE9800);
+        await Service(process).ConvertStageAsync(background, Path.Combine(_root.FullName, "stage.afb"), notes,
+            null, 0, null, automatic ? null : manual, Ct);
+        Assert.Equal(automatic, Assert.Single(process.CallsFor("image-tools.exe")).ArgumentList.Contains("--palette"));
+        var expected = ImageService.ReadTemplate("nf_dummy.afb");
+        // A pure red background tints both neutral levels without raising their luminance.
+        (automatic ? new byte[] { 54, 24, 24 } : [0, 18, 254]).CopyTo(expected, 0x44C);
+        (automatic ? new byte[] { 143, 63, 63 } : [254, 152, 0]).CopyTo(expected, 0xB94);
+        Assert.Equal(expected, await File.ReadAllBytesAsync(notes, Ct));
+    }
+
+    [Fact]
+    public void AutoColors_IgnoreSmallAccentsAgainstANeutralBackground()
+    {
+        Assert.Equal(Core.Metadata.NotesFieldColors.Neutral, NotesFieldTint.FromPalette("202020 99\nff0020 1"));
+        Assert.Throws<InvalidDataException>(() => NotesFieldTint.FromPalette(""));
     }
 
     [Fact]

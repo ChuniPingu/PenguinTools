@@ -257,6 +257,12 @@ public sealed class OptionExporterCacheTests
                     d.Message.Key == MsgKeys.Warn_Field_line_unknown));
             }
             Assert.Equal(1, images.StageConversions);
+            book.BookMeta.NotesFieldColors = null;
+            AssertExportSucceeded(await OptionExporter.ExportAsync(context, settings, outputPaths, [book], workPath, ct));
+            book.BookMeta.NotesFieldColors = new(0x112233, 0x445566);
+            AssertExportSucceeded(await OptionExporter.ExportAsync(context, settings, outputPaths, [book], workPath, ct));
+            AssertExportSucceeded(await OptionExporter.ExportAsync(context, settings, outputPaths, [book], workPath, ct));
+            Assert.Equal(3, images.StageConversions);
         }
         finally
         {
@@ -601,8 +607,8 @@ public sealed class OptionExporterCacheTests
             CancellationToken ct = default) => File.WriteAllBytesAsync(destination, [1, 2, 3], ct);
 
         public async Task ConvertStageAsync(string background, string destination, string? notesFieldDestination,
-            IReadOnlyList<string?>? effects = null, int backgroundOffset = 160, string? templatePath = null,
-            CancellationToken ct = default)
+            IReadOnlyList<string?>? effects, int backgroundOffset, string? templatePath,
+            NotesFieldColors? notesFieldColors, CancellationToken ct)
         {
             StageConversions++;
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);

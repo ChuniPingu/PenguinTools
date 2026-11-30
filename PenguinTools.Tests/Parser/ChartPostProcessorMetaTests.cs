@@ -55,6 +55,24 @@ public sealed class ChartPostProcessorMetaTests
     }
 
     [Fact]
+    public void NotesFieldColors_DefaultToNeutralAndUseTheLastValidDirective()
+    {
+        Assert.Equal(NotesFieldColors.Neutral, new Meta().NotesFieldColors);
+        var chart = CreateChart("#meta nf_color auto");
+        var diagnostics = new DiagnosticCollector();
+        void Parse() => new ChartPostProcessor(chart, diagnostics, TestAssets.Load()).Run();
+        Parse();
+        Assert.Null(chart.Meta.NotesFieldColors);
+        chart.Meta.Comment += "\n#meta nf_color #0012aB FF0033\n#meta nf_color 123 ZZZZZZ";
+        Parse();
+        Assert.Equal(new NotesFieldColors(0x0012AB, 0xFF0033), chart.Meta.NotesFieldColors);
+        Assert.Contains(diagnostics.Diagnostics, d => d.Message.Key == MsgKeys.Warn_Invalid_metadata);
+        chart.Meta.Comment = "#meta nf_color default";
+        Parse();
+        Assert.Equal(NotesFieldColors.Neutral, chart.Meta.NotesFieldColors);
+    }
+
+    [Fact]
     public void IgnoreMeta_IsAKnownTag()
     {
         var diagnostics = new DiagnosticCollector();

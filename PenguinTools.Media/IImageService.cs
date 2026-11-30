@@ -12,7 +12,12 @@ public interface IImageService
 
     Task ConvertStageAsync(string background, string destination, string? notesFieldDestination,
         IReadOnlyList<string?>? effects = null, int backgroundOffset = 160, string? templatePath = null,
-        CancellationToken ct = default);
+        CancellationToken ct = default) =>
+        ConvertStageAsync(background, destination, notesFieldDestination, effects, backgroundOffset, templatePath, NotesFieldColors.Neutral, ct);
+
+    Task ConvertStageAsync(string background, string destination, string? notesFieldDestination,
+        IReadOnlyList<string?>? effects, int backgroundOffset, string? templatePath,
+        NotesFieldColors? notesFieldColors, CancellationToken ct);
 
     Task<IReadOnlyList<string>> ExtractDdsAsync(string source, string outputDirectory, CancellationToken ct = default);
 

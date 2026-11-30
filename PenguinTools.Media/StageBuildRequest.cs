@@ -7,4 +7,7 @@ public sealed record StageBuildRequest(
     int? StageId,
     string OutFolder,
     Entry NoteFieldLane,
-    int BackgroundOffset = Meta.DefaultBackgroundOffset);
+    int BackgroundOffset = Meta.DefaultBackgroundOffset)
+{
+    public NotesFieldColors? NotesFieldColors { get; init; } = NotesFieldColors.Neutral;
+}
