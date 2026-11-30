@@ -20,6 +20,7 @@ public class StageConverter
         OutFolder = request.OutFolder;
         NoteFieldLane = request.NoteFieldLane;
         BackgroundOffset = request.BackgroundOffset;
+        NotesFieldColors = request.NotesFieldColors;
     }
 
     private IImageService Images { get; }
@@ -31,6 +32,7 @@ public class StageConverter
     private string OutFolder { get; }
     private Entry NoteFieldLane { get; }
     private int BackgroundOffset { get; }
+    private NotesFieldColors? NotesFieldColors { get; }
 
     public async Task<OperationResult<Entry>> BuildAsync(CancellationToken ct = default)
     {
@@ -49,7 +51,7 @@ public class StageConverter
 
         var nfPath = Path.Combine(outputDir, xml.NotesFieldFile);
         var stPath = Path.Combine(outputDir, xml.BaseFile);
-        await Images.ConvertStageAsync(BackgroundPath, stPath, nfPath, EffectPaths, BackgroundOffset, ct: ct);
+        await Images.ConvertStageAsync(BackgroundPath, stPath, nfPath, EffectPaths, BackgroundOffset, null, NotesFieldColors, ct);
 
         return OperationResult<Entry>.Success(xml.Name).WithDiagnostics(Diagnostic);
     }

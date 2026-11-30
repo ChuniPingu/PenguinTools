@@ -69,6 +69,20 @@ Each artifact has `kind`, absolute `path`, SHA-256 `hash` in uppercase hex, and 
 
 A failure leaves the preceding session state usable; the next corrected request can reuse its artifacts. Changing `documentId` or `baseDirectory` starts a separate cache lineage within the worker. `{"id":2,"method":"close"}` receives a successful response and ends the session. End-of-input also ends it. Both dispose internal working files; published snapshots belong to the caller. Requests are limited to 32 Mi characters per line. See [incremental build architecture](architecture.md#incremental-builds) for cache dependencies and publication semantics.
 
+### Custom stage notes-field colors
+
+Generated stages use the neutral gray pair `#1E1E1E` and `#505050` by default.
+Set `#meta nf_color` in the chart comment to choose a different mode.
+In an option build, the main chart supplies the stage settings.
+
+| Chart comment | Result |
+| --- | --- |
+| `#meta nf_color auto` | Tint both gray levels using a prominent color from the finished background. Small accents and nearly neutral colors are ignored. A neutral background keeps the default pair. |
+| `#meta nf_color #370035 #303059` | Set the two AFB color parameters in order, using six sRGB hex digits per color. The leading `#` is optional. |
+| `#meta nf_color default` | Restore the default grays. |
+
+The last valid directive wins. An invalid directive produces a warning and preserves the preceding selection.
+
 ### Build field walls
 
 In the chart's Comment field, add:

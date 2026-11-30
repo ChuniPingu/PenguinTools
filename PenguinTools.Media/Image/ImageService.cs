@@ -92,7 +92,12 @@ public sealed class ImageService : IImageService
 
     public Task ConvertStageAsync(string background, string destination, string? notesFieldDestination,
         IReadOnlyList<string?>? effects = null, int backgroundOffset = 160, string? templatePath = null,
-        CancellationToken ct = default) => WithWorkspaceAsync(async (workspace, token) =>
+        CancellationToken ct = default) =>
+        ConvertStageAsync(background, destination, notesFieldDestination, effects, backgroundOffset, templatePath, NotesFieldColors.Neutral, ct);
+
+    public Task ConvertStageAsync(string background, string destination, string? notesFieldDestination,
+        IReadOnlyList<string?>? effects, int backgroundOffset, string? templatePath,
+        NotesFieldColors? notesFieldColors, CancellationToken ct) => WithWorkspaceAsync(async (workspace, token) =>
     {
         var templateBytes = templatePath is null ? ReadTemplate("st_dummy.afb") : await File.ReadAllBytesAsync(templatePath, token).ConfigureAwait(false);
         // Validate before starting expensive image work or writing outputs.
@@ -115,17 +120,22 @@ public sealed class ImageService : IImageService
                 arguments.Add(effects[index]!);
             }
         }
-        await RunToolAsync(_imageToolsPath, arguments, token).ConfigureAwait(false);
+        if (notesFieldDestination is not null && notesFieldColors is null)
+        {
+            arguments.Add("--palette");
+        }
+        var palette = await RunToolAsync(_imageToolsPath, arguments, token).ConfigureAwait(false);
         var backgroundDds = await EncodeAsync(backgroundImage, "BC1_UNORM", workspace, token).ConfigureAwait(false);
         var effectsDds = await EncodeAsync(effectsImage, "BC3_UNORM", workspace, token).ConfigureAwait(false);
         var output = DdsContainer.ReplaceStage(templateBytes,
             await File.ReadAllBytesAsync(backgroundDds, token).ConfigureAwait(false),
             await File.ReadAllBytesAsync(effectsDds, token).ConfigureAwait(false));
-        var notesField = notesFieldDestination is null ? null : ReadTemplate("nf_dummy.afb");
         var outputs = new List<(string Path, ReadOnlyMemory<byte> Data)> { (destination, output) };
-        if (notesField is not null)
+        if (notesFieldDestination is not null)
         {
-            outputs.Add((notesFieldDestination!, notesField));
+            var notesField = ReadTemplate("nf_dummy.afb");
+            NotesFieldTint.Apply(notesField, notesFieldColors ?? NotesFieldTint.FromPalette(palette));
+            outputs.Add((notesFieldDestination, notesField));
         }
 
         await StagedOutputs.WriteAsync(outputs, token).ConfigureAwait(false);
@@ -192,7 +202,7 @@ public sealed class ImageService : IImageService
         await AtomicFile.WriteAsync(destination, (stream, cancellation) => CopyToAsync(png, stream, cancellation), ct).ConfigureAwait(false);
     }
 
-    private async Task RunToolAsync(string executablePath, IReadOnlyList<string> arguments, CancellationToken ct)
+    private async Task<string> RunToolAsync(string executablePath, IReadOnlyList<string> arguments, CancellationToken ct)
     {
         var startInfo = NativeProcess.CreateStartInfo(executablePath, arguments);
         var result = await _runProcess(startInfo, ct).ConfigureAwait(false);
@@ -200,6 +210,7 @@ public sealed class ImageService : IImageService
         {
             throw new DiagnosticException(MsgKeys.Error_Command_failed, result);
         }
+        return result.StandardOutput;
     }
 
     private async Task<string> EncodeAsync(string source, string format, string workspace, CancellationToken ct)

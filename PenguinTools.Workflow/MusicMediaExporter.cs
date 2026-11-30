@@ -43,7 +43,10 @@ public static class MusicMediaExporter
             overrides.StageId ?? meta.StageId,
             output,
             noteFieldLane,
-            meta.BackgroundOffset);
+            meta.BackgroundOffset)
+        {
+            NotesFieldColors = meta.NotesFieldColors
+        };
 
         return await new StageConverter(request, ctx.Images).BuildAsync(cancellationToken);
     }

@@ -526,7 +526,8 @@ public sealed partial class PenguinToolsApplicationTests
             await File.WriteAllTextAsync(destination, await File.ReadAllTextAsync(source, ct) + width, ct);
         }
         public async Task ConvertStageAsync(string background, string destination, string? notesFieldDestination,
-            IReadOnlyList<string?>? effects = null, int backgroundOffset = 160, string? templatePath = null, CancellationToken ct = default)
+            IReadOnlyList<string?>? effects, int backgroundOffset, string? templatePath,
+            NotesFieldColors? notesFieldColors, CancellationToken ct)
         {
             StageConversions++;
             await File.WriteAllTextAsync(destination, await File.ReadAllTextAsync(background, ct) + backgroundOffset, ct);

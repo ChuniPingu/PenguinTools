@@ -25,10 +25,10 @@
     },
     {
       "id": "image-tools",
-      "release": "v0.1.1",
+      "release": "v0.2.0",
       "type": "zip",
-      "url": "https://github.com/ChuniPingu/image-tools/releases/download/v0.1.1/image-tools-win-x64.zip",
-      "sha256": "db8990c1c0c662263ec613b082bc76244a564454222722e523e77165af4e7763",
+      "url": "https://github.com/ChuniPingu/image-tools/releases/download/v0.2.0/image-tools-win-x64.zip",
+      "sha256": "fa770e0479f11fbd1f2d8457fa9f591fb90a0f3a0c22664b285d7e8fbde0673c",
       "requiredFiles": [
         "image-tools.exe",
         "libvips-42.dll",
