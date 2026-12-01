@@ -28,7 +28,7 @@ Inspection fully parses the chart and reports metadata and diagnostics. Conversi
 Use `option build` to export songs with their difficulties and media. The input folder can contain a single song.
 
 ```powershell
-& $cli option scan .\charts --chart-file-discovery mgxc,ugc,sus
+& $cli option scan .\charts --chart-file-discovery mgxc,ugc
 & $cli option build .\charts .\out --option-name A001 --save-config
 ```
 
@@ -42,7 +42,7 @@ Discovery order chooses the preferred format when a song ID and difficulty occur
 
 Run `PenguinTools.CLI.exe session` to keep one application and asset catalog alive for repeated builds. Standard input and output carry one JSON object per line, encoded as UTF-8. The worker first writes `{"ready":true,"protocol":1,"capabilities":["persistentMediaCache"]}`. Clients can check `capabilities` before using optional request fields. Requests execute serially, and each response echoes its numeric `id`. No progress records are written.
 
-Send `prepare` with in-memory UGC `content`, or with `inputPath` and `format` set to `ugc`, `mgxc`, or `sus`. Supply exactly one of `content` and `inputPath`. Relative input paths start at `baseDirectory`; saved charts resolve their media from their own directory. In-memory UGC resolves media from `baseDirectory`.
+Send `prepare` with in-memory UGC `content`, or with `inputPath` and `format` set to `ugc` or `mgxc`. Supply exactly one of `content` and `inputPath`. Relative input paths start at `baseDirectory`; saved charts resolve their media from their own directory. In-memory UGC resolves media from `baseDirectory`.
 
 ```json
 {"id":1,"method":"prepare","documentId":"editor-document","baseDirectory":"C:/charts/song","format":"ugc","content":"@VER\t8\n@TICKS\t480\n@SONGID\t1234\n@BPM\t0'0\t120\n@BEAT\t0\t4\t4\n#0'0:t02\n","outputDirectory":"C:/preview/revision-1","overrides":{"optionName":"A001","convertChart":true,"convertAudio":false,"convertJacket":false,"convertBackground":false,"convertWall":false}}
@@ -145,7 +145,7 @@ A chart-only `charts/options.json`:
 ```json
 {
   "optionName": "A001",
-  "chartFileDiscovery": ["mgxc", "ugc", "sus"],
+  "chartFileDiscovery": ["mgxc", "ugc"],
   "convertChart": true,
   "convertAudio": false,
   "convertJacket": false,
@@ -165,7 +165,7 @@ For `option build`, explicit command-line settings override the loaded file; omi
 
 `--config` and `--no-config` are mutually exclusive. An invalid configuration fails a build.
 
-`option scan` reads `<input>/options.json` automatically. Discovery order comes from the command line, then the file, then MGXC/UGC/SUS. Scan parallelism comes from `--batch-size` (default 8), independently of the saved value. An unreadable or malformed file produces a warning during a scan; requesting `--save-config` with that file fails instead.
+`option scan` reads `<input>/options.json` automatically. Discovery order comes from the command line, then the file, then MGXC followed by UGC. When reading older configuration files, the CLI drops legacy `sus` entries, keeps the order of the remaining formats, and uses the default order if no formats remain. Scan parallelism comes from `--batch-size` (default 8), independently of the saved value. An unreadable or malformed file produces a warning during a scan; requesting `--save-config` with that file fails instead.
 
 Configuration is saved only when requested:
 

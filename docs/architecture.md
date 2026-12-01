@@ -28,7 +28,7 @@ Directory scans share audio and image validation tasks for files with the same f
 
 ## Incremental builds
 
-`IPenguinToolsApplication.CreateBuildSession()` creates a disposable, single-document `IncrementalBuildSession`. The application must outlive its sessions. `PrepareAsync` parses one chart and uses that model for the summary, metadata, and option export. UGC content is parsed in memory with a virtual chart path below `BaseDirectory`, so relative media references retain their source directory. Saved UGC, MGXC, and SUS inputs use `InputPath`.
+`IPenguinToolsApplication.CreateBuildSession()` creates a disposable, single-document `IncrementalBuildSession`. The application must outlive its sessions. `PrepareAsync` parses one chart and uses that model for the summary, metadata, and option export. UGC content is parsed in memory with a virtual chart path below `BaseDirectory`, so relative media references retain their source directory. Saved UGC and MGXC inputs use `InputPath`.
 
 Each successful build owns a complete private cache tree. `OptionConversionCache.ForSnapshot` clones cache state and copies verified outputs into an empty candidate tree when input hashes and conversion recipes match. The existing recipes cover audio offsets, preview bounds, encryption keys, and image settings. BPM and meter changes that alter the leading audio offset therefore invalidate audio. Successful media validation is cached by path, media type, and SHA-256 content within the application's fixed service configuration. Missing or changed files are checked again.
 

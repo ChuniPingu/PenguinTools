@@ -122,19 +122,6 @@
         "unrecognized_data_type": "无法读取这部分谱面数据",
         "unrecognized_event": "无法识别这条谱面设置"
       },
-      "sus": {
-        "air_hold_ignored": "已跳过未连接的 AIR-HOLD",
-        "air_hold_joint_ignored": "AIR-HOLD 的连接点找不到起点",
-        "air_note_ignored": "已跳过未连接的 AIR",
-        "bpm_definition_not_found": "缺少对应的 BPM 设置",
-        "hold_joint_ignored": "HOLD 的连接点找不到起点",
-        "malformed_line": "这行 SUS 内容格式不正确",
-        "slide_joint_ignored": "SLIDE 的连接点找不到起点",
-        "unsupported_air_hold_point_type": "不支持这种 AIR-HOLD 连接点",
-        "unsupported_hold_point_type": "不支持这种 HOLD 连接点",
-        "unsupported_slide_point_type": "不支持这种 SLIDE 连接点",
-        "unsupported_tap_point_type": "不支持这种 TAP 音符"
-      },
       "warn": {
         "mgxc_string_too_long": "MGXC 文字已截短",
         "invalid_metadata": "已忽略无效附加信息",
@@ -226,11 +213,11 @@
       "background_file_not_found": "未找到指定的背景图片。",
       "chart_conversion_unsupported": "不支持谱面转换“{0}”。",
       "chart_discovery_array_incomplete": "谱面格式列表不完整。",
-      "chart_discovery_must_be_array": "谱面格式应放在方括号内，例如 [mgxc, ugc, sus]。",
-      "chart_discovery_must_be_string_or_array": "谱面查找格式（chartFileDiscovery）应填写为列表，例如 [mgxc, ugc, sus]。",
+      "chart_discovery_must_be_array": "谱面格式应放在方括号内，例如 [mgxc, ugc]。",
+      "chart_discovery_must_be_string_or_array": "谱面查找格式（chartFileDiscovery）应填写为列表，例如 [mgxc, ugc]。",
       "chart_format_brackets_mismatch": "谱面格式列表需要同时有左括号 [ 和右括号 ]。",
-      "chart_format_specify_at_least_one": "谱面格式列表不能为空，可用格式为 mgxc、ugc 和 sus。",
-      "chart_format_unsupported": "不支持的谱面格式“{0}”。支持的值为 mgxc、ugc 和 sus。",
+      "chart_format_specify_at_least_one": "谱面格式列表不能为空，可用格式为 mgxc 和 ugc。",
+      "chart_format_unsupported": "不支持的谱面格式“{0}”。支持的值为 mgxc 和 ugc。",
       "chart_version_too_new": "暂不支持 {0} v{1}，最高支持 v{2}。",
       "command_failed": "操作未能完成。",
       "effect_file_not_found": "未找到指定的背景效果文件。",
@@ -292,19 +279,6 @@
       "soflanarea_has_no_tail": "局部变速区域缺少终点。",
       "unrecognized_data_type": "无法读取这部分谱面数据，类型 ID 为 {0}。",
       "unrecognized_event": "无法识别谱面中的设置“{0}”。"
-    },
-    "sus": {
-      "air_hold_ignored": "找不到 AIR-HOLD 应连接的音符，已跳过这一条。",
-      "air_hold_joint_ignored": "找不到这个连接点对应的 AIR-HOLD 起点，已跳过这个点。",
-      "air_note_ignored": "找不到 AIR 应连接的音符，已跳过这一条。",
-      "bpm_definition_not_found": "谱面使用了 BPM ID“{0}”，但没有填写对应的 BPM 数值。",
-      "hold_joint_ignored": "找不到这个连接点对应的 HOLD 起点，已跳过这个点。",
-      "malformed_line": "SUS 行格式错误：{0}",
-      "slide_joint_ignored": "找不到这个连接点对应的 SLIDE 起点，已跳过这个点。",
-      "unsupported_air_hold_point_type": "不支持 SUS 中类型为“{0}”的 AIR-HOLD 连接点。",
-      "unsupported_hold_point_type": "不支持 SUS 中类型为“{0}”的 HOLD 连接点。",
-      "unsupported_slide_point_type": "不支持 SUS 中类型为“{0}”的 SLIDE 连接点。",
-      "unsupported_tap_point_type": "不支持 SUS 中类型为“{0}”的 TAP 音符。"
     },
     "warn": {
       "mgxc_string_too_long": "MGXC 的 {arg0} 字段过长，已从 {arg1} 个 UTF-8 字节截短至 {arg2} 个字节。",

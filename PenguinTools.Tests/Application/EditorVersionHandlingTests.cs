@@ -204,7 +204,6 @@ public sealed partial class PenguinToolsApplicationTests
     }
 
     [Theory]
-    [InlineData(ChartFormat.Sus)]
     [InlineData(ChartFormat.C2s)]
     [InlineData((ChartFormat)999)]
     public async Task MusicExtraction_RejectsUnsupportedOutputBeforeCreatingFiles(ChartFormat format)

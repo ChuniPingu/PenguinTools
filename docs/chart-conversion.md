@@ -6,7 +6,7 @@ PenguinTools conversion behavior and compatibility rules. See [CLI usage](cli.md
 
 | Input | Available outputs |
 | ----- | ----------------- |
-| MGXC, UGC, SUS | MGXC, UGC, C2S |
+| MGXC, UGC | MGXC, UGC, C2S |
 | C2S | MGXC, UGC |
 
 Editor output uses MGXC v4 or UGC v9. MGXC versions above 4 and UGC versions above 9 fail with `diag.error.chart_version_too_new`; [option batches](cli.md#partial-option-batches) can continue with the supported inputs.

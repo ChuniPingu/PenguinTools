@@ -122,17 +122,6 @@ public static class MsgKeys
     public const string MgCrit_SoflanArea_has_no_tail = "diag.mgcrit.soflanarea_has_no_tail";
     public const string MgCrit_Unrecognized_data_type = "diag.mgcrit.unrecognized_data_type";
     public const string MgCrit_Unrecognized_event = "diag.mgcrit.unrecognized_event";
-    public const string Sus_Air_hold_ignored = "diag.sus.air_hold_ignored";
-    public const string Sus_Air_hold_joint_ignored = "diag.sus.air_hold_joint_ignored";
-    public const string Sus_Air_note_ignored = "diag.sus.air_note_ignored";
-    public const string Sus_Bpm_definition_not_found = "diag.sus.bpm_definition_not_found";
-    public const string Sus_Hold_joint_ignored = "diag.sus.hold_joint_ignored";
-    public const string Sus_Malformed_line = "diag.sus.malformed_line";
-    public const string Sus_Slide_joint_ignored = "diag.sus.slide_joint_ignored";
-    public const string Sus_Unsupported_air_hold_point_type = "diag.sus.unsupported_air_hold_point_type";
-    public const string Sus_Unsupported_hold_point_type = "diag.sus.unsupported_hold_point_type";
-    public const string Sus_Unsupported_slide_point_type = "diag.sus.unsupported_slide_point_type";
-    public const string Sus_Unsupported_tap_point_type = "diag.sus.unsupported_tap_point_type";
     public const string Warn_Config_invalid = "diag.warn.config_invalid";
     public const string Warn_Chart_metadata_only = "diag.warn.chart_metadata_only";
     public const string Warn_Chart_skipped_version = "diag.warn.chart_skipped_version";

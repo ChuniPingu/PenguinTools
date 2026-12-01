@@ -85,7 +85,7 @@ internal static class OptionCommands
         {
             var normalized = token.TrimStart('.');
             if (!Enum.TryParse<ChartFormat>(normalized, true, out var format) ||
-                format is not (ChartFormat.Mgxc or ChartFormat.Ugc or ChartFormat.Sus))
+                format is not (ChartFormat.Mgxc or ChartFormat.Ugc))
             {
                 throw new DiagnosticException(Msg.Create(MsgKeys.Error_Chart_format_unsupported, token));
             }

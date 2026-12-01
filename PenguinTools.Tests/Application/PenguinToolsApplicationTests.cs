@@ -293,7 +293,7 @@ public sealed partial class PenguinToolsApplicationTests
         var document = new OptionDocument
         {
             OptionName = "TEST",
-            ChartFileDiscovery = [ChartFileFormat.Ugc, ChartFileFormat.Sus],
+            ChartFileDiscovery = [ChartFileFormat.Ugc, ChartFileFormat.Mgxc],
             ConvertChart = false,
             ConvertAudio = false,
             ConvertJacket = true,
@@ -311,8 +311,8 @@ public sealed partial class PenguinToolsApplicationTests
             Assert.Equal(configPath, result.Value!.ConfigPath);
             Assert.NotNull(result.Value.Config);
             Assert.Equal("TEST", result.Value.Config!.OptionName);
-            Assert.Equal(["ugc", "sus"], result.Value.Config.ChartFileDiscovery);
-            Assert.Equal(["ugc", "sus"], result.Value.ChartFileDiscovery);
+            Assert.Equal(["ugc", "mgxc"], result.Value.Config.ChartFileDiscovery);
+            Assert.Equal(["ugc", "mgxc"], result.Value.ChartFileDiscovery);
             Assert.False(result.Value.Config.ConvertChart);
             Assert.False(result.Value.Config.ConvertAudio);
             Assert.True(result.Value.Config.ConvertJacket);

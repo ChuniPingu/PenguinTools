@@ -111,10 +111,10 @@ public sealed partial class PenguinToolsApplication : IPenguinToolsApplication
             configDiagnostics = DiagnosticSnapshot.Empty;
         }
 
-        var applicationDiscovery = request.ChartFileDiscovery
-                                   ?? configDocument?.ChartFileDiscovery.Select(FromWorkflow).ToArray()
-                                   ?? [ChartFormat.Mgxc, ChartFormat.Ugc, ChartFormat.Sus];
-        var discovery = applicationDiscovery.Select(ToWorkflow).ToArray();
+        var discovery = request.ChartFileDiscovery?.Select(ToWorkflow).ToArray()
+                        ?? configDocument?.ChartFileDiscovery
+                        ?? ChartFileDiscoveryFormats.Default;
+        var applicationDiscovery = discovery.Select(FromWorkflow).ToArray();
         var workingDirectory = FullPath(request.WorkingDirectory ?? input);
         var scanned = await ScanBooksAsync(input, discovery, request.BatchSize, workingDirectory,
             progress, cancellationToken);
@@ -905,7 +905,6 @@ public sealed partial class PenguinToolsApplication : IPenguinToolsApplication
         {
             ChartFileFormat.Mgxc => ChartFormat.Mgxc,
             ChartFileFormat.Ugc => ChartFormat.Ugc,
-            ChartFileFormat.Sus => ChartFormat.Sus,
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
         };
     }
@@ -916,7 +915,6 @@ public sealed partial class PenguinToolsApplication : IPenguinToolsApplication
         {
             ChartFileFormat.Mgxc => "mgxc",
             ChartFileFormat.Ugc => "ugc",
-            ChartFileFormat.Sus => "sus",
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
         };
     }
@@ -927,7 +925,6 @@ public sealed partial class PenguinToolsApplication : IPenguinToolsApplication
         {
             ChartFormat.Mgxc => "mgxc",
             ChartFormat.Ugc => "ugc",
-            ChartFormat.Sus => "sus",
             ChartFormat.C2s => "c2s",
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
         };
@@ -939,7 +936,6 @@ public sealed partial class PenguinToolsApplication : IPenguinToolsApplication
         {
             ChartFormat.Mgxc => ChartFileFormat.Mgxc,
             ChartFormat.Ugc => ChartFileFormat.Ugc,
-            ChartFormat.Sus => ChartFileFormat.Sus,
             _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
         };
     }

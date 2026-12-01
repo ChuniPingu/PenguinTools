@@ -3,7 +3,6 @@ using PenguinTools.Chart.Converter.ugc;
 using PenguinTools.Chart.Parser;
 using PenguinTools.Chart.Parser.c2s;
 using PenguinTools.Chart.Parser.mgxc;
-using PenguinTools.Chart.Parser.sus;
 using PenguinTools.Chart.Parser.ugc;
 using PenguinTools.Chart.Writer.c2s;
 using PenguinTools.Chart.Writer.mgxc;
@@ -64,7 +63,7 @@ internal sealed class ChartOperations(AssetManager assets, IMediaValidator media
         var targetFormat = GetChartFormat(output);
         var supported = sourceFormat == ChartFormat.C2s
             ? targetFormat is ChartFormat.Mgxc or ChartFormat.Ugc
-            : sourceFormat is ChartFormat.Mgxc or ChartFormat.Ugc or ChartFormat.Sus &&
+            : sourceFormat is ChartFormat.Mgxc or ChartFormat.Ugc &&
               targetFormat is ChartFormat.C2s or ChartFormat.Mgxc or ChartFormat.Ugc;
         if (!supported)
         {
@@ -183,12 +182,6 @@ internal sealed class ChartOperations(AssetManager assets, IMediaValidator media
                 .ParseAsync(cancellationToken);
         }
 
-        if (extension.Equals(".sus", StringComparison.OrdinalIgnoreCase))
-        {
-            return await new SusParser(new SusParseRequest(input, assets), mediaValidator)
-                .ParseAsync(cancellationToken);
-        }
-
         if (extension.Equals(".c2s", StringComparison.OrdinalIgnoreCase))
         {
             var parsed = await new C2SParser(new C2SParseRequest(input)).ParseAsync(cancellationToken);
@@ -209,7 +202,6 @@ internal sealed class ChartOperations(AssetManager assets, IMediaValidator media
         {
             ".mgxc" => ChartFormat.Mgxc,
             ".ugc" => ChartFormat.Ugc,
-            ".sus" => ChartFormat.Sus,
             ".c2s" => ChartFormat.C2s,
             _ => throw new DiagnosticException(Msg.Key(MsgKeys.App_Unsupported_chart_extension), path)
         };

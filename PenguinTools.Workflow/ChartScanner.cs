@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using PenguinTools.Chart.Parser.mgxc;
-using PenguinTools.Chart.Parser.sus;
 using PenguinTools.Chart.Parser.ugc;
 using PenguinTools.Core.Asset;
 using PenguinTools.Core.Diagnostic;
@@ -96,18 +95,6 @@ public static class ChartScanner
         {
             var r = await new MgxcParser(new MgxcParseRequest(filePath, assets), mediaValidator).ParseAsync(ct);
             ReportParseDiagnostics(r.Diagnostics, diagnostics);
-            if (!r.Succeeded)
-            {
-                return;
-            }
-
-            chart = r.Value;
-        }
-        else if (string.Equals(ext, ChartFileDiscoveryFormats.GetExtension(ChartFileFormat.Sus),
-                     StringComparison.OrdinalIgnoreCase))
-        {
-            var r = await new SusParser(new SusParseRequest(filePath, assets), mediaValidator).ParseAsync(ct);
-            diagnostics.Report(r.Diagnostics);
             if (!r.Succeeded)
             {
                 return;

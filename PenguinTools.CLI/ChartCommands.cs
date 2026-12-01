@@ -47,7 +47,7 @@ internal static class ChartCommands
             Description =
                 "C2S→MGXC: emit transparent height-0 AirCrush markers (TIL 0) for each original SLA region."
         };
-        var command = new Command("convert", "Convert MGXC, UGC, or SUS to MGXC, UGC, or C2S; convert C2S to MGXC or UGC.");
+        var command = new Command("convert", "Convert MGXC or UGC to MGXC, UGC, or C2S; convert C2S to MGXC or UGC.");
         command.Arguments.Add(input);
         command.Arguments.Add(output);
         command.Options.Add(songId);
@@ -77,6 +77,6 @@ internal static class ChartCommands
 
     private static Argument<string> InputArgument()
     {
-        return new Argument<string>("input") { Description = "Path to the source chart (.mgxc, .ugc, .sus, or .c2s)." };
+        return new Argument<string>("input") { Description = "Path to the source chart (.mgxc, .ugc, or .c2s)." };
     }
 }

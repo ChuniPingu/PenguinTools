@@ -170,7 +170,6 @@ public class CliOutputFormattingTests
     [InlineData("scan .")]
     [InlineData("music export input output")]
     [InlineData("music extract input output --chart-format c2s")]
-    [InlineData("music extract input output --chart-format sus")]
     [InlineData("option convert input output")]
     [InlineData("media audio input output")]
     public void LegacyOrRemovedOptions_AreRejected(string commandLine)
