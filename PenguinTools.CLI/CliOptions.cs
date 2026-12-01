@@ -9,7 +9,7 @@ internal static class CommandLineOptions
     {
         return new Option<string?>("--chart-file-discovery")
         {
-            Description = "Chart formats in priority order, for example mgxc,ugc,sus."
+            Description = "Chart formats in priority order, for example mgxc,ugc."
         };
     }
 

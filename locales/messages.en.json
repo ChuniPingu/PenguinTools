@@ -122,19 +122,6 @@
         "unrecognized_data_type": "Unknown data type",
         "unrecognized_event": "Unknown chart event"
       },
-      "sus": {
-        "air_hold_ignored": "Unconnected AIR-HOLD skipped",
-        "air_hold_joint_ignored": "AIR-HOLD point has no start to connect to",
-        "air_note_ignored": "Unconnected AIR skipped",
-        "bpm_definition_not_found": "BPM value is missing",
-        "hold_joint_ignored": "HOLD point has no start to connect to",
-        "malformed_line": "SUS line is written incorrectly",
-        "slide_joint_ignored": "SLIDE point has no start to connect to",
-        "unsupported_air_hold_point_type": "Unsupported AIR-HOLD point",
-        "unsupported_hold_point_type": "Unsupported HOLD point",
-        "unsupported_slide_point_type": "Unsupported SLIDE point",
-        "unsupported_tap_point_type": "Unsupported TAP point"
-      },
       "warn": {
         "mgxc_string_too_long": "MGXC text truncated",
         "invalid_metadata": "Metadata ignored",
@@ -226,11 +213,11 @@
       "background_file_not_found": "The specified background image was not found.",
       "chart_conversion_unsupported": "Charts cannot be converted using '{0}'.",
       "chart_discovery_array_incomplete": "Chart format list is incomplete.",
-      "chart_discovery_must_be_array": "Chart formats must be a list, for example [mgxc, ugc, sus].",
+      "chart_discovery_must_be_array": "Chart formats must be a list, for example [mgxc, ugc].",
       "chart_discovery_must_be_string_or_array": "chartFileDiscovery must be a list of chart formats.",
       "chart_format_brackets_mismatch": "The chart format list needs both an opening [ and a closing ].",
-      "chart_format_specify_at_least_one": "The chart format list cannot be empty. Available formats are mgxc, ugc, and sus.",
-      "chart_format_unsupported": "Chart format '{0}' is not supported. The available formats are mgxc, ugc, and sus.",
+      "chart_format_specify_at_least_one": "The chart format list cannot be empty. Available formats are mgxc and ugc.",
+      "chart_format_unsupported": "Chart format '{0}' is not supported. The available formats are mgxc and ugc.",
       "chart_version_too_new": "This chart uses {0} v{1}. Versions up to v{2} are supported.",
       "command_failed": "The command could not be completed.",
       "effect_file_not_found": "The specified background effect file was not found.",
@@ -292,19 +279,6 @@
       "soflanarea_has_no_tail": "This scroll-speed area has no end point.",
       "unrecognized_data_type": "Unknown type {0}.",
       "unrecognized_event": "Chart event '{0}' is not recognized."
-    },
-    "sus": {
-      "air_hold_ignored": "This SUS AIR-HOLD has no matching note to connect to, so it was skipped.",
-      "air_hold_joint_ignored": "This point has no AIR-HOLD start to connect to, so it was skipped.",
-      "air_note_ignored": "This SUS AIR has no matching note to attach to, so it was skipped.",
-      "bpm_definition_not_found": "The SUS file refers to BPM '{0}', but does not give its value.",
-      "hold_joint_ignored": "This point has no HOLD start to connect to, so it was skipped.",
-      "malformed_line": "This SUS line is not written in a supported format: {0}",
-      "slide_joint_ignored": "This point has no SLIDE start to connect to, so it was skipped.",
-      "unsupported_air_hold_point_type": "SUS AIR-HOLD point type '{0}' is not supported.",
-      "unsupported_hold_point_type": "SUS HOLD point type '{0}' is not supported.",
-      "unsupported_slide_point_type": "SUS SLIDE point type '{0}' is not supported.",
-      "unsupported_tap_point_type": "SUS TAP point type '{0}' is not supported."
     },
     "warn": {
       "mgxc_string_too_long": "MGXC field {arg0} was truncated from {arg1} to {arg2} UTF-8 bytes.",

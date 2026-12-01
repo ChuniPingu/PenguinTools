@@ -94,7 +94,7 @@ public sealed class IncrementalBuildSession : IDisposable
         {
             throw new ArgumentException("The snapshot output directory must be absent or empty.", nameof(request));
         }
-        if (request.Format is not (ChartFormat.Ugc or ChartFormat.Mgxc or ChartFormat.Sus) ||
+        if (request.Format is not (ChartFormat.Ugc or ChartFormat.Mgxc) ||
             request.Content is not null && request.Format != ChartFormat.Ugc)
         {
             return ApplicationDiagnostics.Failure<IncrementalBuildResult>(

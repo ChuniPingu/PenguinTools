@@ -71,9 +71,10 @@ internal static class SessionCommands
                 }
                 else if (request.Method == "prepare")
                 {
-                    if (!Enum.TryParse<ChartFormat>(request.Format, true, out var format))
+                    if (!Enum.TryParse<ChartFormat>(request.Format, true, out var format) ||
+                        format is not (ChartFormat.Ugc or ChartFormat.Mgxc))
                     {
-                        throw new JsonException("Chart format must be ugc, mgxc, or sus.");
+                        throw new JsonException("Chart format must be ugc or mgxc.");
                     }
                     var result = await session.PrepareAsync(new IncrementalBuildRequest(
                         request.DocumentId ?? "", request.BaseDirectory ?? "", format, request.OutputDirectory ?? "",

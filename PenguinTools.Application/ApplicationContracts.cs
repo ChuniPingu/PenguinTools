@@ -26,8 +26,7 @@ public enum ChartFormat
 {
     Mgxc,
     Ugc,
-    Sus,
-    C2s
+    C2s = 3
 }
 
 public sealed record ApplicationEntry(int Id, string Name, string? Data = null)

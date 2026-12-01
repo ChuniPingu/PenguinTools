@@ -148,4 +148,4 @@ AIR-CRUSH colors are:
 | `D`  | Black        |
 | `Z`  | Transparent  |
 
-Related references: [C2S](c2s.md) and [SUS](sus.md).
+See also [C2S](c2s.md).

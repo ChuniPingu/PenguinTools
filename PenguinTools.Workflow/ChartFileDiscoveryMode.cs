@@ -8,15 +8,13 @@ public enum ChartFileFormat
 {
     [Description("mgxc")] Mgxc = 0,
 
-    [Description("ugc")] Ugc = 1,
-
-    [Description("sus")] Sus = 2
+    [Description("ugc")] Ugc = 1
 }
 
 public static class ChartFileDiscoveryFormats
 {
     public static IReadOnlyList<ChartFileFormat> Default { get; } =
-        [ChartFileFormat.Mgxc, ChartFileFormat.Ugc, ChartFileFormat.Sus];
+        [ChartFileFormat.Mgxc, ChartFileFormat.Ugc];
 
     public static IReadOnlyList<ChartFileFormat> Normalize(IEnumerable<ChartFileFormat>? formats)
     {
@@ -36,7 +34,6 @@ public static class ChartFileDiscoveryFormats
         {
             ChartFileFormat.Mgxc => "mgxc",
             ChartFileFormat.Ugc => "ugc",
-            ChartFileFormat.Sus => "sus",
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
         };
     }
@@ -52,7 +49,6 @@ public static class ChartFileDiscoveryFormats
         {
             ChartFileFormat.Mgxc => ".mgxc",
             ChartFileFormat.Ugc => ".ugc",
-            ChartFileFormat.Sus => ".sus",
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
         };
     }
@@ -63,6 +59,12 @@ public static class ChartFileDiscoveryFormats
     }
 
     public static bool TryParse(string? text, out IReadOnlyList<ChartFileFormat> formats, out MessageDescriptor? error)
+    {
+        return TryParse(text, out formats, out error, ignoreRemovedFormat: false);
+    }
+
+    internal static bool TryParse(string? text, out IReadOnlyList<ChartFileFormat> formats, out MessageDescriptor? error,
+        bool ignoreRemovedFormat)
     {
         formats = [];
 
@@ -95,6 +97,11 @@ public static class ChartFileDiscoveryFormats
         List<ChartFileFormat> ordered = [];
         foreach (var token in tokens)
         {
+            if (ignoreRemovedFormat && IsRemovedFormat(token))
+            {
+                continue;
+            }
+
             if (!TryParseToken(token, out var format))
             {
                 error = Msg.Create(MsgKeys.Error_Chart_format_unsupported, token);
@@ -126,15 +133,15 @@ public static class ChartFileDiscoveryFormats
             return true;
         }
 
-        if (string.Equals(normalized, "sus", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(normalized, ".sus", StringComparison.OrdinalIgnoreCase))
-        {
-            format = ChartFileFormat.Sus;
-            return true;
-        }
-
         format = default;
         return false;
+    }
+
+    internal static bool IsRemovedFormat(string? token)
+    {
+        var normalized = token?.Trim();
+        return string.Equals(normalized, "sus", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(normalized, ".sus", StringComparison.OrdinalIgnoreCase);
     }
 }
 
@@ -156,7 +163,7 @@ public sealed class ChartFileDiscoveryJsonConverter : JsonConverter<List<ChartFi
         if (reader.TokenType == JsonTokenType.String)
         {
             var text = reader.GetString();
-            if (ChartFileDiscoveryFormats.TryParse(text, out var formats, out var error))
+            if (ChartFileDiscoveryFormats.TryParse(text, out var formats, out var error, ignoreRemovedFormat: true))
             {
                 return [.. formats];
             }
@@ -181,6 +188,11 @@ public sealed class ChartFileDiscoveryJsonConverter : JsonConverter<List<ChartFi
             if (reader.TokenType == JsonTokenType.String)
             {
                 var token = reader.GetString();
+                if (ChartFileDiscoveryFormats.IsRemovedFormat(token))
+                {
+                    continue;
+                }
+
                 if (!ChartFileDiscoveryFormats.TryParseToken(token, out var format))
                 {
                     throw new JsonException(
