@@ -168,7 +168,7 @@
     "input_directory_not_found": "Input folder was not found.",
     "no_charts_to_export": "No charts were found to export.",
     "no_export_actions_enabled": "Nothing has been selected for export.",
-    "option_name_required": "Option name must be exactly four characters.",
+    "option_name_required": "Option name must be 1 to 4 characters starting with A.",
     "output_directory_not_found": "Output folder was not found.",
     "unsupported_chart_extension": "This chart file type is not supported."
   },

@@ -382,7 +382,7 @@ public sealed partial class PenguinToolsApplicationTests
         var directory = Path.Combine(Path.GetTempPath(), "PenguinToolsTests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var configPath = Path.Combine(directory, "options.json");
-        var document = new OptionDocument { OptionName = "TEST", BatchSize = 8 };
+        var document = new OptionDocument { OptionName = "ATST", BatchSize = 8 };
         await File.WriteAllTextAsync(configPath, JsonSerializer.Serialize(document, OptionDocumentJson.Default),
             TestContext.Current.CancellationToken);
         var original = await File.ReadAllTextAsync(configPath, TestContext.Current.CancellationToken);
@@ -409,7 +409,7 @@ public sealed partial class PenguinToolsApplicationTests
         var directory = Path.Combine(Path.GetTempPath(), "PenguinToolsTests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var configPath = Path.Combine(directory, "options.json");
-        var document = new OptionDocument { OptionName = "TEST", BatchSize = 8 };
+        var document = new OptionDocument { OptionName = "ATST", BatchSize = 8 };
         await File.WriteAllTextAsync(configPath, JsonSerializer.Serialize(document, OptionDocumentJson.Default),
             TestContext.Current.CancellationToken);
         var original = await File.ReadAllTextAsync(configPath, TestContext.Current.CancellationToken);
@@ -437,6 +437,44 @@ public sealed partial class PenguinToolsApplicationTests
         {
             var result = await application.BuildOptionAsync(new OptionBuildRequest(directory, directory,
                 SkipConfig: true), cancellationToken: TestContext.Current.CancellationToken);
+            Assert.False(result.Succeeded);
+            Assert.Contains(result.Diagnostics.Diagnostics,
+                diagnostic => diagnostic.Message.Key == MsgKeys.App_Option_name_required);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("A", true)]
+    [InlineData("A1", true)]
+    [InlineData("a01", true)]
+    [InlineData("A001", true)]
+    [InlineData("", false)]
+    [InlineData("B001", false)]
+    [InlineData("MINE", false)]
+    [InlineData("A0001", false)]
+    [InlineData("A 1", false)]
+    [InlineData("A.", false)]
+    [InlineData("A中", false)]
+    public void OptionNameValidation_MatchesGameRule(string name, bool expected)
+    {
+        Assert.Equal(expected, OptionDocument.IsValidOptionName(name));
+    }
+
+    [Fact]
+    public async Task OptionBuild_RejectsOptionNameWithoutLeadingA()
+    {
+        using var application = PenguinToolsApplication.CreateDefault();
+        var directory = Path.Combine(Path.GetTempPath(), "PenguinToolsTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var result = await application.BuildOptionAsync(new OptionBuildRequest(directory, directory,
+                SkipConfig: true, Overrides: new OptionBuildOverrides(OptionName: "B001")),
+                cancellationToken: TestContext.Current.CancellationToken);
             Assert.False(result.Succeeded);
             Assert.Contains(result.Diagnostics.Diagnostics,
                 diagnostic => diagnostic.Message.Key == MsgKeys.App_Option_name_required);

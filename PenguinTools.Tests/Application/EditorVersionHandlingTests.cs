@@ -113,8 +113,8 @@ public sealed partial class PenguinToolsApplicationTests
             Assert.Equal(CliExitCodes.Failure, await command.InvokeAsync(cancellationToken: ct));
 
             var output = Path.Combine(root, "output");
-            var manifest = Path.Combine(output, "TEST", "wallbind.json");
-            var oldDds = Path.Combine(output, "TEST", "ddsFieldWall", "ddsFieldWall1001000", "CHU_UI_Fieldwall_1001000.dds");
+            var manifest = Path.Combine(output, "ATST", "wallbind.json");
+            var oldDds = Path.Combine(output, "ATST", "ddsFieldWall", "ddsFieldWall1001000", "CHU_UI_Fieldwall_1001000.dds");
             if (includeSupported)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(oldDds)!);
@@ -123,7 +123,7 @@ public sealed partial class PenguinToolsApplicationTests
             }
             var oldManifest = includeSupported ? await File.ReadAllTextAsync(manifest, ct) : null;
             var build = await application.BuildOptionAsync(new OptionBuildRequest(input, output, SkipConfig: true,
-                Overrides: new OptionBuildOverrides(OptionName: "TEST", ConvertChart: true,
+                Overrides: new OptionBuildOverrides(OptionName: "ATST", ConvertChart: true,
                     ConvertAudio: false, ConvertJacket: false, ConvertBackground: false,
                     GenerateEventXml: false, CustomReleaseTagXml: false, CustomGenre: false)), cancellationToken: ct);
             Assert.False(build.Succeeded);
@@ -168,7 +168,7 @@ public sealed partial class PenguinToolsApplicationTests
             Assert.True(scan.Succeeded, scan.ToString());
             Assert.Empty(scan.Value!.SkippedCharts);
             var build = await application.BuildOptionAsync(new OptionBuildRequest(input, Path.Combine(root, "built"), SkipConfig: true,
-                Overrides: new OptionBuildOverrides(OptionName: "TEST", ConvertChart: true,
+                Overrides: new OptionBuildOverrides(OptionName: "ATST", ConvertChart: true,
                     ConvertAudio: false, ConvertJacket: false, ConvertBackground: false,
                     GenerateEventXml: false, CustomReleaseTagXml: false, CustomGenre: false)), cancellationToken: ct);
             Assert.True(build.Succeeded, build.ToString());

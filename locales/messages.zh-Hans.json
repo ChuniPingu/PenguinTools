@@ -9,7 +9,7 @@
       "input_directory_not_found": "找不到输入目录",
       "no_charts_to_export": "没有可导出的谱面",
       "no_export_actions_enabled": "未选择导出内容",
-      "option_name_required": "Option 名称必须是 4 个字符",
+      "option_name_required": "Option 名称填写有误",
       "output_directory_not_found": "找不到输出目录",
       "unsupported_chart_extension": "不支持这种谱面文件"
     },
@@ -168,7 +168,7 @@
     "input_directory_not_found": "未找到输入目录。",
     "no_charts_to_export": "未找到可导出的谱面。",
     "no_export_actions_enabled": "没有选择要导出的内容。",
-    "option_name_required": "Option 名称必须是 4 个字符。",
+    "option_name_required": "Option 名称须为以字母 A 开头的 1 至 4 个字符。",
     "output_directory_not_found": "未找到输出目录。",
     "unsupported_chart_extension": "无法识别这个文件的谱面格式。"
   },

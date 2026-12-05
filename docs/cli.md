@@ -155,7 +155,7 @@ A chart-only `charts/options.json`:
 }
 ```
 
-For `option build`, explicit command-line settings override the loaded file; omitted properties use built-in defaults. Supply a four-character option name through the file or `--option-name`.
+For `option build`, explicit command-line settings override the loaded file; omitted properties use built-in defaults. Supply a 1–4 character option name starting with `A` through the file or `--option-name`.
 
 | Build invocation | Configuration loaded |
 | ---------------- | -------------------- |
