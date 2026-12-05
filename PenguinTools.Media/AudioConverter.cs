@@ -35,9 +35,9 @@ public class AudioConverter
 
         var songId = Meta.Id ?? throw new DiagnosticException(MsgKeys.Error_Song_id_is_not_set);
 
-        if (Meta.BgmPreviewStart > 120)
+        if (Meta.BgmPreviewStart > 180)
         {
-            Diagnostic.Report(new Diagnostic(Severity.Warning, Msg.Key(MsgKeys.Warn_Preview_later_than_120)));
+            Diagnostic.Report(new Diagnostic(Severity.Warning, Msg.Key(MsgKeys.Warn_Preview_later_than_180)));
         }
 
         var srcPath = Meta.FullBgmFilePath;
