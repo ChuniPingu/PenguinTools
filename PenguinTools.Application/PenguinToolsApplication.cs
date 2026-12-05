@@ -163,7 +163,7 @@ public sealed partial class PenguinToolsApplication : IPenguinToolsApplication
             ? await OptionConfiguration.LoadAsync(configPath!, cancellationToken)
             : new OptionDocument { OptionName = string.Empty };
         ApplyOverrides(document, request.Overrides);
-        if (string.IsNullOrWhiteSpace(document.OptionName) || document.OptionName.Length != 4)
+        if (!OptionDocument.IsValidOptionName(document.OptionName))
         {
             return ApplicationDiagnostics.Failure<OptionBuildResult>(
                 Msg.Key(MsgKeys.App_Option_name_required));

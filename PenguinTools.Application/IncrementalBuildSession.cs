@@ -109,8 +109,7 @@ public sealed class IncrementalBuildSession : IDisposable
         var configHash = await HashConfigurationAsync(configPath, ct);
         var document = File.Exists(configPath) ? await OptionConfiguration.LoadAsync(configPath, ct) : new OptionDocument();
         PenguinToolsApplication.ApplyOverrides(document, request.Overrides);
-        if (document.OptionName.Length != 4 || document.OptionName is "." or ".." ||
-            document.OptionName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        if (!OptionDocument.IsValidOptionName(document.OptionName))
         {
             return ApplicationDiagnostics.Failure<IncrementalBuildResult>(Msg.Key(MsgKeys.App_Option_name_required));
         }

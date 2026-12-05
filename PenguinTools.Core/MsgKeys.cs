@@ -128,7 +128,7 @@ public static class MsgKeys
     public const string Warn_Duplicate_id_and_difficulty = "diag.warn.duplicate_id_and_difficulty";
     public const string Warn_More_than_one_chart_marked_main = "diag.warn.more_than_one_chart_marked_main";
     public const string Warn_No_chart_marked_main = "diag.warn.no_chart_marked_main";
-    public const string Warn_Preview_later_than_120 = "diag.warn.preview_later_than_120";
+    public const string Warn_Preview_later_than_180 = "diag.warn.preview_later_than_180";
     public const string Warn_Field_line_unknown = "diag.warn.field_line_unknown";
     public const string Warn_Stage_already_exists = "diag.warn.stage_already_exists";
     public const string Warn_Wall_already_exists = "diag.warn.wall_already_exists";

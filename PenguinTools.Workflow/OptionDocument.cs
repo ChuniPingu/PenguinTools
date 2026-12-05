@@ -10,6 +10,29 @@ public sealed class OptionDocument
 {
     public string OptionName { get; set; } = "AXXX";
 
+    public static bool IsValidOptionName(string? name)
+    {
+        if (string.IsNullOrEmpty(name) || name.Length > 4)
+        {
+            return false;
+        }
+
+        if (name[0] is not ('A' or 'a') || name[^1] == '.')
+        {
+            return false;
+        }
+
+        foreach (var ch in name)
+        {
+            if (ch is < '!' or > '~' or '<' or '>' or ':' or '"' or '/' or '\\' or '|' or '?' or '*')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public string OptionId
     {
         get;

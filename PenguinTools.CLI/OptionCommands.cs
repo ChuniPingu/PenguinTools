@@ -116,7 +116,7 @@ internal static class OptionCommands
         };
 
         private Option<string?> OptionName { get; } = new("--option-name")
-        { Description = "Four-character option name; required if not set in the config." };
+        { Description = "Option name (1-4 characters starting with A); required if not set in the config." };
 
         private Option<string?> Discovery { get; } =
             CommandLineOptions.CreateChartFileDiscoveryOption();
