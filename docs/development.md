@@ -40,7 +40,7 @@ For the complete Windows payload:
 .\build.ps1
 ```
 
-The script publishes the CLI using `WinX64-NativeAOT` and `WinX64` profiles. NativeAOT is self-contained; `WinX64` requires the matching .NET runtime.
+The script publishes the CLI using the `WinX64-NativeAOT`, `WinX64-SelfContained` and `WinX64` profiles. NativeAOT and `WinX64-SelfContained` run without an installed .NET runtime; `WinX64` requires the matching runtime. `WinX64-SelfContained` is trimmed with `TrimMode=full` and includes the runtime's license notices under `licenses/dotnet/`.
 
 CLI publish output is under `PenguinTools.CLI/bin/Release/<TargetFramework>/publish/<Profile>/`. Ship the complete folder, including `assets/` and its tool binaries, native libraries, and license notices. Runtime needs no network.
 
@@ -65,7 +65,7 @@ The version comes from `Common.props`. Write user-facing notes in `docs/changelo
 .\release.ps1 -Repository ChuniPingu/PenguinTools -NotesFile docs/changelog/X.Y.Z.md
 ```
 
-Select the repository you are publishing to. The script defaults to `ChuniPingu/PenguinTools`, requires the remote version tag and a clean working tree, builds both publish profiles, and uploads CLI ZIP files to GitHub Releases.
+Select the repository you are publishing to. The script defaults to `ChuniPingu/PenguinTools`, requires the remote version tag and a clean working tree, builds every publish profile, and uploads CLI ZIP files to GitHub Releases.
 
 Every release includes a Chinese and English link to the latest PenguinTools.UI release. `-NotesFile` or `-Notes` supplies the CLI notes below that link; without either, the script generates a compare/release link.
 
