@@ -44,7 +44,7 @@ jobs:
       - name: Publish CLI
         shell: pwsh
         run: |
-          foreach ($profile in @('WinX64', 'WinX64-NativeAOT')) {
+          foreach ($profile in @('WinX64', 'WinX64-NativeAOT', 'WinX64-SelfContained')) {
             dotnet publish PenguinTools.CLI/PenguinTools.CLI.csproj -p:PublishProfile=$profile -p:DebugType=None -p:DebugSymbols=false
 
             if ($LASTEXITCODE -ne 0) {
