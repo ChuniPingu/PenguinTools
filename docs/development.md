@@ -40,9 +40,8 @@ For the complete Windows payload:
 .\build.ps1
 ```
 
-The script publishes the CLI using the `WinX64-NativeAOT`, `WinX64-SelfContained` and `WinX64` profiles. NativeAOT and `WinX64-SelfContained` run without an installed .NET runtime; `WinX64` requires the matching runtime. `WinX64-SelfContained` is trimmed with `TrimMode=full` and includes the runtime's license notices under `licenses/dotnet/`.
-
-CLI publish output is under `PenguinTools.CLI/bin/Release/<TargetFramework>/publish/<Profile>/`. Ship the complete folder, including `assets/` and its tool binaries, native libraries, and license notices. Runtime needs no network.
+The script publishes the CLI using the `WinX64-NativeAOT`, `WinX64-SelfContained` and `WinX64` profiles.
+CLI publish output is under `PenguinTools.CLI/bin/Release/<TargetFramework>/publish/<Profile>/`.
 
 ## Checks and contributions
 
