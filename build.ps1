@@ -7,6 +7,10 @@ $publishTargets = @(
     },
     @{
         Project = 'PenguinTools.CLI/PenguinTools.CLI.csproj'
+        Profile = 'WinX64-SelfContained'
+    },
+    @{
+        Project = 'PenguinTools.CLI/PenguinTools.CLI.csproj'
         Profile = 'WinX64'
     }
 )

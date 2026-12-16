@@ -209,6 +209,10 @@ try {
         @{
             Source    = "$publishRoot/WinX64-NativeAOT"
             AssetName = "PenguinTools.CLI.$Tag.AOT.zip"
+        },
+        @{
+            Source    = "$publishRoot/WinX64-SelfContained"
+            AssetName = "PenguinTools.CLI.$Tag.SelfContained.zip"
         }
     )
 
