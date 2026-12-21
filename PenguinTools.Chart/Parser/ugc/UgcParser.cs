@@ -20,6 +20,11 @@ public partial class UgcParser
     private int _version = 8;
     private int? _declaredVersion;
     private bool _highPrecision;
+    private bool _fixedBarCoordinates;
+    private EditorTarget _sourceEditor;
+    private bool IsExtended => _sourceEditor == EditorTarget.Extended;
+    private string _copyright = "";
+    private readonly List<UmgrModel.Note?> _sourceRoots = [];
 
     private int Lane(char value)
     {
@@ -33,6 +38,10 @@ public partial class UgcParser
 
             return digit - 16;
         }
+        if (IsExtended && MargreteInput.LegacyLane(value) is { } legacy)
+        {
+            return legacy;
+        }
         if (UgcPayload.Base36(value) < 0)
         {
             ThrowAtCurrentLine(Msg.Create(MsgKeys.Error_Invalid_Header, value.ToString(), "base UGC coordinate"));
@@ -44,7 +53,31 @@ public partial class UgcParser
 
     private int HeightDigits => _highPrecision ? 2 : 1;
 
-    private decimal Height(ReadOnlySpan<char> value) => UgcPayload.Base36(value) * (_highPrecision ? 1 : 10);
+    private decimal Height(ReadOnlySpan<char> value)
+    {
+        if (!IsExtended)
+        {
+            return UgcPayload.Base36(value) * (_highPrecision ? 1 : 10);
+        }
+        // Earlier extended exports retained the fixed field length by encoding
+        // the leading height digit in the same private-use ranges as lanes.
+        // This field is independent of v9's base62 lane encoding.
+        var height = MargreteInput.LegacyLane(value[0]) ?? UgcPayload.Base36(value[0]);
+        if (height < 0 && MargreteInput.LegacyLane(value[0]) is null)
+        {
+            ThrowAtCurrentLine(Msg.Key(MsgKeys.MgCrit_Invalid_air_height));
+        }
+        foreach (var character in value[1..])
+        {
+            var digit = UgcPayload.Base36(character);
+            if (digit < 0)
+            {
+                ThrowAtCurrentLine(Msg.Key(MsgKeys.MgCrit_Invalid_air_height));
+            }
+            height = checked(height * 36 + digit);
+        }
+        return height * (_highPrecision ? 1m : 10m);
+    }
 
 
     private int ScaleTick(int tick)
@@ -111,11 +144,19 @@ public partial class UgcParser
             }
             ClearCurrentLine();
 
+            (_sourceEditor, _fixedBarCoordinates) = MargreteInput.DetectUgc(lines.Select(l => l.Text), _version);
+
             foreach (var pending in lines.Where(l => l.Text.Trim().StartsWith("'" + ChartExtras.PendingSnapshotShiftPrefix, StringComparison.Ordinal)))
             {
                 ChartExtras.RejectPendingSnapshotShift(pending.Text.Trim()[1..]);
             }
             ParseLines(lines, ct);
+            if (IsExtended)
+            {
+                SlideSegmentMetadata.ReadComments(Ugc, lines.Select(l => l.Text.Trim()), _sourceRoots);
+                LegacyCrashMetadata.Read(Ugc, lines.Select(l => l.Text.Trim()));
+                Ugc.Extras.FixedZeroOrigin |= _fixedBarCoordinates;
+            }
             foreach (var origin in lines.Where(l => l.Text.Trim().StartsWith("'MGR_ORIGIN=", StringComparison.Ordinal)))
             {
                 Ugc.Extras.FixedZeroOrigin |= ChartExtras.HasFixedZeroOrigin(origin.Text.Trim()[1..]);
@@ -130,13 +171,19 @@ public partial class UgcParser
             Ugc.Extras.RestoreEditorEvents(Ugc);
             Ugc.Extras.EditorComments = lines.Select(l => l.Text).Where(l => l.StartsWith('\'') &&
                 !l.StartsWith("' Created with Margrete ", StringComparison.Ordinal) &&
+                !MargreteInput.IsEditorComment(l) &&
                 l.Trim() != "'" + ChartExtras.FixedZeroOriginMarker &&
                 l.Trim() != "'" + ChartExtras.PrerollBar1Marker).ToList();
 
+            Ugc.Extras.SourceEditorTarget = _sourceEditor;
             EditorNumbers.Restore(Ugc);
             Ugc.Extras.CheckEventView(Ugc);
             var (matches, contextValid, slaValid) = _snapshots.Validate(Ugc.Extras, lines.Select(l => l.Text).ToArray(), Ugc.Meta.C2sSlaSnapshot);
             RestoreExTapSnapshots(matches);
+            if (IsExtended && !NativeExTapRoles.Restore(Ugc, _copyright))
+            {
+                Diagnostic.Report(new Diagnostic(Severity.Warning, Msg.Key(MsgKeys.Warn_Ex_tap_roles_not_restored)));
+            }
             var post = new ChartPostProcessor(Ugc, Diagnostic, Assets);
             post.Run(ForC2sExport);
             var eligible = Ugc.Extras.BinarySnapshotValid ? null : matches.Keys.SelectMany(n => new[] { n }.Concat(n.Children)).ToHashSet();
@@ -145,6 +192,11 @@ public partial class UgcParser
                 Ugc.Extras.RestoreAppearance(Ugc, eligible);
             }
             EditorProjection.Restore(Ugc, eligible, restoreEvents: contextValid);
+            if (IsExtended)
+            {
+                MargreteCurveMetadata.RestoreProfiles(Ugc);
+                NoteWidthRules.Widen(Ugc, Diagnostic);
+            }
             Ugc.Extras.EditorFormatVersion = _version;
 
             Ugc.Extras.SpeedModelKey = ChartExtras.SpeedKey(Ugc);
@@ -157,6 +209,7 @@ public partial class UgcParser
             {
                 Ugc.Extras.SlaModelKey = C2sRoundTripKeys.FormatSlaEditKey(Ugc);
             }
+            Ugc.Extras.CheckLegacyColors(Ugc, capture: true);
             ValidateSlaSnapshot(slaValid);
             ProcessMeta();
 
@@ -233,6 +286,10 @@ public partial class UgcParser
         }
         Diagnostic.TimeCalculator = Ugc.GetCalculator();
 
+        if (IsExtended)
+        {
+            NormalizeLegacyAirHoldBlocks(lines);
+        }
         _positiveNotes.Clear();
         foreach (var parent in Ugc.Notes.Children)
         {
@@ -264,6 +321,10 @@ public partial class UgcParser
     {
         var previous = _lastNote;
         DispatchBodyLine(text);
+        if (IsExtended && text.Contains('\''))
+        {
+            _sourceRoots.Add(_lastNote);
+        }
         if (Ugc.Extras.UgcSnapshotVersion != 2)
         {
             return;

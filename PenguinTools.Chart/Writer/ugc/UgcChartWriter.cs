@@ -8,25 +8,33 @@ using U = PenguinTools.Chart.Models.umgr;
 
 namespace PenguinTools.Chart.Writer.ugc;
 
-/// <summary>Writes official UGC v9.</summary>
-public sealed class UgcChartWriter(string path, U.Chart source)
+/// <summary>Writes UGC for the requested editor capabilities.</summary>
+public sealed class UgcChartWriter(string path, U.Chart source, EditorTarget target)
 {
     private const string FalseValue = "FALSE";
+    public UgcChartWriter(string path, U.Chart source) : this(path, source, EditorTarget.Auto) { }
 
     private readonly List<string> _lines = [];
     private readonly HashSet<U.Note> _written = [];
     private readonly HashSet<(int Tick, int Lane, int Width)> _effectCarriers = [];
     private U.Chart _chart = null!;
     private UgcSnapshotTracker _snapshots = new();
+    private int _rootOrdinal;
+    private int _crashOrdinal;
     private string Position(int tick)
     {
         var beat = _chart.Events.Children.OfType<U.BeatEvent>().Where(b => b.Tick.Original <= tick).MaxBy(b => b.Bar);
         var start = beat?.Tick.Original ?? 0;
         var length = beat is null ? 1920 : 1920 * beat.Numerator / beat.Denominator;
+        if (length == 0)
+        {
+            return $"{beat!.Bar}'{tick - start}";
+        }
         return $"{(beat?.Bar ?? 0) + (tick - start) / length}'{(tick - start) % length}";
     }
     private static string Clean(string value) => ChartExtras.CleanEditorText(value);
-    private static char Coordinate(int value) => "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"[checked(value + 16)];
+    private char Coordinate(int value) => target == EditorTarget.Legacy ? Digit(value) :
+        "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"[checked(value + 16)];
     private static char Digit(int value) => "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[value];
     private static string Height(decimal height)
     {
@@ -81,6 +89,24 @@ public sealed class UgcChartWriter(string path, U.Chart source)
     };
     private void Head(U.Note note, string payload)
     {
+        if (target == EditorTarget.Extended && note is U.Slide slide)
+        {
+            var bits = SlideSegmentMetadata.Bits(slide);
+            if (SlideSegmentMetadata.IsMixed(bits))
+            {
+                _lines.Add($"{SlideSegmentMetadata.CommentPrefix}\t{_rootOrdinal}\t{bits}");
+            }
+        }
+        _rootOrdinal++;
+        if (target == EditorTarget.Extended && note is U.AirCrash crash)
+        {
+            if (crash.HasExplicitJudgements)
+            {
+                _lines.Add(LegacyCrashMetadata.Write(crash, _crashOrdinal));
+            }
+
+            _crashOrdinal++;
+        }
         var line = $"#{Position(note.Tick.Original)}:{payload}";
         _lines.Add(line);
         _snapshots.Begin(note, line, note.Timeline);
@@ -95,7 +121,7 @@ public sealed class UgcChartWriter(string path, U.Chart source)
             var diagnostics = new DiagnosticCollector();
             try
             {
-                _chart = EditorProjection.Create(source, ugc: true, diagnostics);
+                _chart = EditorProjection.Create(source, ugc: true, diagnostics, target);
             }
             catch (DiagnosticException ex)
             {
@@ -103,13 +129,30 @@ public sealed class UgcChartWriter(string path, U.Chart source)
                 return OperationResult.Failure().WithDiagnostics(diagnostics);
             }
             _chart.Meta.Comment = ChartMediaPaths.CommentForOutput(_chart.Meta.Comment, _chart.Meta.FilePath, path);
-            CurveExpansion.Expand(_chart);
+            try
+            {
+                CurveExpansion.Expand(_chart);
+            }
+            catch (DiagnosticException ex) when (ex.Descriptor.Key == MsgKeys.MgCrit_Unsupported_legacy_curve)
+            {
+                diagnostics.Report(ex.ToDiagnostic().WithPathFallback(path));
+                return OperationResult.Failure().WithDiagnostics(diagnostics);
+            }
+            EditorProjection.CaptureAirColorKeys(_chart);
+            EditorProjection.ClampUgcHeights(_chart);
             _chart.Extras.MgxcNoteSnapshots.Clear();
             _chart.Extras.FixedZeroOrigin |= _chart.Extras.UsesFixedCoordinateOrigin;
             _chart.Extras.EditorFieldColorName = _chart.Meta.FieldColorName;
             _lines.Clear();
             // Sequential readers need the version before version-dependent flags.
-            _lines.Add("@VER\t9");
+            _lines.Add($"@VER\t{EditorTargetRules.Version(target, ugc: true)}");
+            if (target == EditorTarget.Extended)
+            {
+                _lines.Add("'" + MargreteInput.ExtendedEditorMarker);
+                _lines.Add($"'{MargreteInput.DialectPrefix} original");
+            }
+            _rootOrdinal = 0;
+            _crashOrdinal = 0;
             _snapshots = new() { HeightDigits = 2 };
             if (_chart.Extras.FixedZeroOrigin)
             {
@@ -155,8 +198,35 @@ public sealed class UgcChartWriter(string path, U.Chart source)
             var metadata = C2SRoundTrip.WriteOptionalMetadata(() =>
                 (_chart.Extras.SourceSnapshot.Length > 0 ? C2SRoundTrip.Pack(_chart.Extras.SourceSnapshot) : "") +
                 _chart.Extras.ToCopyright(), diagnostics, path);
-            var copyright = "@COPYRIGHT\t" + metadata + _chart.Extras.CopyrightWithTiming(Clean(m.Copyright));
-            _lines.Insert(1, copyright);
+            var userCopyright = _chart.Extras.CopyrightWithTiming(Clean(m.Copyright));
+            var roles = target == EditorTarget.Extended
+                ? NativeExTapRoles.Capture(_chart.Notes.Children.OfType<U.ExTapableNote>(), _snapshots.WrittenExTaps) : "";
+            if (roles.Length > 0 && Encoding.UTF8.GetByteCount(userCopyright) + (long)roles.Length > ushort.MaxValue)
+            {
+                diagnostics.Report(new PathDiagnostic(Severity.Warning, Msg.Key(MsgKeys.Warn_Roundtrip_metadata_not_saved), path));
+                roles = "";
+            }
+            // Original editors copy this value into an unsigned 16-bit MGXC
+            // string field. An oversized value can corrupt their saved file.
+            // Extended readers migrate round-trip payloads into bookmarks,
+            // but the user's copyright still occupies a native string field.
+            if (target is EditorTarget.Legacy or EditorTarget.Standard && metadata.Length > 0 &&
+                Encoding.UTF8.GetByteCount(metadata + roles + userCopyright) > ushort.MaxValue)
+            {
+                diagnostics.Report(new PathDiagnostic(Severity.Warning, Msg.Key(MsgKeys.Warn_Roundtrip_metadata_not_saved), path));
+                metadata = "";
+            }
+            var copyrightBytes = Encoding.UTF8.GetByteCount(target == EditorTarget.Extended
+                ? ChartExtras.CopyrightText(Clean(m.Copyright))
+                : metadata + userCopyright);
+            if (target != EditorTarget.Auto && copyrightBytes > ushort.MaxValue)
+            {
+                diagnostics.Report(new Diagnostic(Severity.Error,
+                    Msg.Create(MsgKeys.MgCrit_Ugc_metadata_too_long, copyrightBytes, ushort.MaxValue))
+                    .WithPathFallback(path));
+                return OperationResult.Failure().WithDiagnostics(diagnostics);
+            }
+            _lines.Insert(1, "@COPYRIGHT\t" + metadata + roles + userCopyright);
             await AtomicFile.WriteAsync(path, async (stream, token) =>
             {
                 await using var writer = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true);
@@ -236,14 +306,19 @@ public sealed class UgcChartWriter(string path, U.Chart source)
         _lines.Add($"@DLURL\t{Clean(m.DownloadUrl)}");
     }
 
-    private static string AirCrashAxisSuffix(AirLadderAttr attribute) => attribute switch
+    private string AirCrashAxisSuffix(AirLadderAttr attribute) => target == EditorTarget.Legacy ? "" : attribute switch
     {
         AirLadderAttr.AxisY => "Y",
         AirLadderAttr.AxisZ => "Z",
         _ => "N"
     };
 
-    private static string NotePayload(U.Note n, string xy)
+    // Legacy native readers look one character past the documented AIR-HOLD
+    // color. Repeating I retains inversion with both that reader and modern ones.
+    private string AirHoldColor(Color color) => target == EditorTarget.Legacy && color == Color.PNK
+        ? "II" : AirColor(color).ToString();
+
+    private string NotePayload(U.Note n, string xy)
     {
         return n switch
         {
@@ -254,7 +329,7 @@ public sealed class UgcChartWriter(string path, U.Chart source)
             U.Hold => "h" + xy,
             U.Slide slide => "s" + xy + (slide.NoLine ? "Z" : "0"),
             U.Air a => $"a{xy}{Direction(a.Direction)}{AirColor(a.Color, a.Direction)}",
-            U.AirHold a => "H" + xy + AirColor(a.Color),
+            U.AirHold a => "H" + xy + AirHoldColor(a.Color),
             U.AirSlide a => "S" + xy + Height(a.Height) + AirColor(a.Color),
             U.AirCrash a => "C" + xy + Height(a.Height) + CrashColor(a.Color) + AirCrashAxisSuffix(a.Attr) + "," + (a.Density == int.MaxValue ? "$" : a.Density.Original.ToString(CultureInfo.InvariantCulture)),
             _ => throw new FormatException($"Unsupported UGC note: {n.GetType().Name}")

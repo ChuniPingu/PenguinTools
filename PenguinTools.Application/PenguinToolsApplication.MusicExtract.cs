@@ -24,6 +24,11 @@ public sealed partial class PenguinToolsApplication
     private async Task<OperationResult<MusicExtractResult>> ExtractMusicCoreAsync(
         MusicExtractRequest request, IProgress<ProgressReport>? progress, CancellationToken cancellationToken)
     {
+        if (!Enum.IsDefined(request.EditorTarget))
+        {
+            return ApplicationDiagnostics.Failure<MusicExtractResult>(
+                Msg.Key(MsgKeys.Error_Editor_target_invalid));
+        }
         if (request.OutputFormat is not (ChartFormat.Mgxc or ChartFormat.Ugc))
         {
             return ApplicationDiagnostics.Failure<MusicExtractResult>(
@@ -241,8 +246,8 @@ public sealed partial class PenguinToolsApplication
         // Extracted media references are relative to the new song folder.
         converted.Value.Meta.FilePath = staged;
         var written = request.OutputFormat == ChartFormat.Ugc
-            ? await new UgcChartWriter(staged, converted.Value).WriteAsync(cancellationToken)
-            : await new MgxcChartWriter(new MgxcWriteRequest(staged, converted.Value)).WriteAsync(cancellationToken);
+            ? await new UgcChartWriter(staged, converted.Value, request.EditorTarget).WriteAsync(cancellationToken)
+            : await new MgxcChartWriter(new MgxcWriteRequest(staged, converted.Value, request.EditorTarget)).WriteAsync(cancellationToken);
         return ApplicationDiagnostics.Merge(new MusicExtractChartSummary(songId, difficultyId,
             chart.Meta.Difficulty.ToString(), chart.Meta.Level, chart.Meta.Designer, chart.Meta.MainBpm,
             Path.Combine(songFolder, filename)), parsed.Diagnostics.Merge(converted.Diagnostics), written);

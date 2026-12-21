@@ -1,5 +1,6 @@
 using System.CommandLine;
 using PenguinTools.Application;
+using PenguinTools.Chart;
 
 namespace PenguinTools.CLI;
 
@@ -34,6 +35,7 @@ internal static class ChartCommands
         var designer = new Option<string?>("--designer") { Description = "Override the chart designer." };
         var difficulty = new Option<int?>("--difficulty-id") { Description = "Override the difficulty ID (0-5)." };
         var mainBpm = new Option<decimal?>("--display-bpm") { Description = "Override the displayed BPM." };
+        var editorTarget = EditorTargetOption();
         var insertBlank = new Option<bool?>("--insert-blank-measure")
         {
             Description = "Insert a blank measure."
@@ -54,6 +56,7 @@ internal static class ChartCommands
         command.Options.Add(designer);
         command.Options.Add(difficulty);
         command.Options.Add(mainBpm);
+        command.Options.Add(editorTarget);
         command.Options.Add(insertBlank);
         command.Options.Add(noInsertBlank);
         command.Options.Add(debugTil);
@@ -68,11 +71,23 @@ internal static class ChartCommands
                             parseResult.GetValue(noInsertBlank)
                                 ? false
                                 : parseResult.GetValue(insertBlank),
-                            parseResult.GetValue(debugTil))), progress, ct),
+                            parseResult.GetValue(debugTil)))
+                    { EditorTarget = parseResult.GetValue(editorTarget) }, progress, ct),
                 value => Msg.Create(MsgKeys.Cli_Msg_chart_written, value.OutputPath),
                 CliJsonSerializerContext.Default.ChartConvertResult, cancellationToken,
                 GlobalCliOptions.IsNoProgress(parseResult, noProgress), parseResult));
         return command;
+    }
+
+    internal static Option<EditorTarget> EditorTargetOption()
+    {
+        var option = new Option<EditorTarget>("--editor-target")
+        {
+            DefaultValueFactory = _ => EditorTarget.Auto,
+            Description = "Choose an editor for MGXC or UGC. Use auto for Margrete (default), standard for strict 1.9 checks, legacy for 1.8, or extended for Giftia."
+        };
+        option.AcceptOnlyFromAmong("auto", "standard", "legacy", "extended");
+        return option;
     }
 
     private static Argument<string> InputArgument()

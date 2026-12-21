@@ -1,3 +1,4 @@
+using PenguinTools.Chart;
 using PenguinTools.Chart.Converter.c2s;
 using PenguinTools.Chart.Converter.ugc;
 using PenguinTools.Chart.Parser;
@@ -59,8 +60,18 @@ internal sealed class ChartOperations(AssetManager assets, IMediaValidator media
         cancellationToken.ThrowIfCancellationRequested();
         var input = FullPath(request.InputPath);
         var output = FullPath(request.OutputPath);
+        if (!Enum.IsDefined(request.EditorTarget))
+        {
+            return ApplicationDiagnostics.Failure<ChartConvertResult>(
+                Msg.Key(MsgKeys.Error_Editor_target_invalid));
+        }
         var sourceFormat = GetChartFormat(input);
         var targetFormat = GetChartFormat(output);
+        if (targetFormat == ChartFormat.C2s && request.EditorTarget != EditorTarget.Auto)
+        {
+            return ApplicationDiagnostics.Failure<ChartConvertResult>(
+                Msg.Key(MsgKeys.Error_Editor_target_c2s));
+        }
         var supported = sourceFormat == ChartFormat.C2s
             ? targetFormat is ChartFormat.Mgxc or ChartFormat.Ugc
             : sourceFormat is ChartFormat.Mgxc or ChartFormat.Ugc &&
@@ -90,8 +101,8 @@ internal sealed class ChartOperations(AssetManager assets, IMediaValidator media
         {
             EnsureParentDirectory(output);
             var writtenEditor = targetFormat == ChartFormat.Ugc
-                ? await new PenguinTools.Chart.Writer.ugc.UgcChartWriter(output, chart).WriteAsync(cancellationToken)
-                : await new MgxcChartWriter(new MgxcWriteRequest(output, chart)).WriteAsync(cancellationToken);
+                ? await new PenguinTools.Chart.Writer.ugc.UgcChartWriter(output, chart, request.EditorTarget).WriteAsync(cancellationToken)
+                : await new MgxcChartWriter(new MgxcWriteRequest(output, chart, request.EditorTarget)).WriteAsync(cancellationToken);
             var editorResult = new ChartConvertResult(input, output, sourceFormat, targetFormat,
                 ChartMetadata.CreateChartSummary(chart.Meta), [new ApplicationArtifact("chart." + targetFormat.ToString().ToLowerInvariant(), output)]);
             progress?.Report(new ProgressReport(Item: Path.GetFileName(input), Completed: 1, Total: 1));
@@ -149,8 +160,8 @@ internal sealed class ChartOperations(AssetManager assets, IMediaValidator media
 
         EnsureParentDirectory(output);
         var writtenReverse = targetFormat == ChartFormat.Ugc
-            ? await new PenguinTools.Chart.Writer.ugc.UgcChartWriter(output, convertedUmgr.Value).WriteAsync(cancellationToken)
-            : await new MgxcChartWriter(new MgxcWriteRequest(output, convertedUmgr.Value)).WriteAsync(cancellationToken);
+            ? await new PenguinTools.Chart.Writer.ugc.UgcChartWriter(output, convertedUmgr.Value, request.EditorTarget).WriteAsync(cancellationToken)
+            : await new MgxcChartWriter(new MgxcWriteRequest(output, convertedUmgr.Value, request.EditorTarget)).WriteAsync(cancellationToken);
         progress?.Report(new ProgressReport(
             Item: Path.GetFileName(input),
             Label: string.IsNullOrWhiteSpace(c2s.Meta.Title) ? null : c2s.Meta.Title,

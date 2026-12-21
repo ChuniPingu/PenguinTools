@@ -23,6 +23,12 @@ Song IDs must be integers from `0` to `2000000000`, including when resource IDs 
 
 Inspection fully parses the chart and reports metadata and diagnostics. Conversion writes the requested output file; its extension selects the output format. See [chart conversion](chart-conversion.md) for supported formats, timing, and round-trip behavior.
 
+For MGXC or UGC output, select an [editor target](chart-conversion.md#editor-targets) with `--editor-target`. The default `auto` keeps official v4/v9 output. Use `standard` for strict Margrete 1.9 checks, `legacy` for 1.8, or `extended` specifically for Giftia's modified editor. Selecting an editor for C2S output is unsupported.
+
+```powershell
+& $cli chart convert .\charts\sample.c2s .\out\sample.mgxc --editor-target standard
+```
+
 ### Scan and build an option
 
 Use `option build` to export songs with their difficulties and media. The input folder can contain a single song.
@@ -127,7 +133,7 @@ Each build replaces `wallbind.json` with the bindings from its current inputs, i
 & $cli audio extract .\game\cueFile\music1234.acb .\wav
 ```
 
-Music extraction reads the chart paths in `Music.xml` and writes under `extracted/<song ID>/`. Its default chart format is MGXC; `--chart-format ugc` selects UGC. `--no-audio` and `--no-jacket` skip those media outputs. To include them, omit those flags and provide accessible media, using `--acb`, `--awb`, or `--jacket` when discovery needs an explicit path. Extracted jackets are sRGB PNGs; raster overrides such as JPEG are decoded and converted with orientation, dimensions, and transparency preserved. Standalone audio extraction writes decoded WAV files to its output directory.
+Music extraction reads the chart paths in `Music.xml` and writes under `extracted/<song ID>/`. Its default chart format is MGXC; `--chart-format ugc` selects UGC. The same `--editor-target` option applies to every extracted difficulty. Omit it for official v4/v9 output. For example, `--chart-format ugc --editor-target legacy` writes UGC v8. `--no-audio` and `--no-jacket` skip those media outputs. To include them, omit those flags and provide accessible media, using `--acb`, `--awb`, or `--jacket` when discovery needs an explicit path. Extracted jackets are sRGB PNGs; raster overrides such as JPEG are decoded and converted with orientation, dimensions, and transparency preserved. Standalone audio extraction writes decoded WAV files to its output directory.
 
 ### Use an additional asset catalog
 

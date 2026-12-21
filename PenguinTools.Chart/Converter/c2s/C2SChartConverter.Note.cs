@@ -26,6 +26,14 @@ public partial class C2SChartConverter
         };
 
         action?.Invoke(note);
+        if (Mgxc.Extras.SourceEditorTarget == EditorTarget.Extended)
+        {
+            note.Width = Math.Clamp(note.Width, 1, 16);
+            if (note is C2sModel.LongNote path)
+            {
+                path.EndWidth = Math.Clamp(path.EndWidth, 1, 16);
+            }
+        }
         Notes.Add(note);
         RegisterSoflanPoint(source);
 
@@ -197,6 +205,10 @@ public partial class C2SChartConverter
 
     private void ProcessAirCrash(UmgrModel.AirCrash airCrash)
     {
+        if (airCrash.HasExplicitJudgements)
+        {
+            throw new TimedDiagnosticException(Msg.Key(MsgKeys.MgCrit_Unsupported_legacy_crash), airCrash.Tick.Original, airCrash);
+        }
         C2sModel.AirCrash? root = null;
         var joints = airCrash.Children.OfType<UmgrModel.AirCrashJoint>().Prepend(airCrash.AsChild()).ToArray();
 
@@ -335,6 +347,14 @@ public partial class C2SChartConverter
     private void ProcessSlide(UmgrModel.Slide slide)
     {
         var joints = slide.Children.OfType<UmgrModel.SlideJoint>().Prepend(slide.AsChild()).ToArray();
+        if (Mgxc.Extras.SegmentSlideLines && SlideSegmentMetadata.IsMixed(SlideSegmentMetadata.Bits(slide)))
+        {
+            Diagnostic.Report(new TimedDiagnostic(Severity.Warning,
+                Msg.Key(MsgKeys.Warn_C2s_segmented_slide_judgements), slide.Tick.Original)
+            {
+                Target = slide
+            });
+        }
         var path = new C2sModel.Slide[joints.Length - 1];
         for (var i = 0; i < joints.Length - 1; i++)
         {

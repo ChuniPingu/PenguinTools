@@ -8,9 +8,53 @@ public partial class MgxcParser
 {
     private string _copyright = "";
     private decimal _heightScale = 1;
+    private bool? _signedHeight;
+    private bool _hasExtensionFields;
+    private bool IsExtended => _signedHeight == true || _hasExtensionFields;
+    private readonly List<byte[]> _segmentFields = [];
+    private readonly MargreteCurveMetadata _curves = new();
     private void ParseMeta(BinaryReader br)
     {
         var name = br.ReadUtf8String(4);
+        if (_version == 4 && name == "xh32")
+        {
+            var type = br.ReadUInt16();
+            var value = br.ReadUInt16();
+            if (type != 1 || value > 1 ||
+                (_signedHeight is { } previous && previous != (value == 1)))
+            {
+                throw MargreteInput.Invalid(MsgKeys.MgCrit_Invalid_air_height);
+            }
+            _signedHeight = value == 1;
+            return;
+        }
+        if (name == "xns1" || MargreteCurveMetadata.IsField(name))
+        {
+            _hasExtensionFields = true;
+            var error = name == "xns1" ? MsgKeys.MgCrit_Invalid_slide_lines : MsgKeys.MgCrit_Invalid_curve;
+            if (br.ReadUInt16() != 4)
+            {
+                throw MargreteInput.Invalid(error);
+            }
+
+            var length = br.ReadUInt16();
+            var bytes = br.ReadBytes(length);
+            if (bytes.Length != length)
+            {
+                throw MargreteInput.Invalid(error);
+            }
+
+            if (name == "xns1")
+            {
+                _segmentFields.Add(bytes);
+            }
+            else
+            {
+                _curves.Read(name, bytes);
+            }
+
+            return;
+        }
         var data = br.ReadField();
 
         switch (name)
@@ -85,7 +129,7 @@ public partial class MgxcParser
                 Mgxc.Extras.ClickEnabled = Convert.ToBoolean(data, CultureInfo.InvariantCulture);
                 break;
             case "lcpy":
-                ApplyCopyright((string)data);
+                _copyright = (string)data;
                 break;
             case "cmmt":
                 Mgxc.Meta.Comment = (string)data;
@@ -148,12 +192,6 @@ public partial class MgxcParser
                 ReportAtPosition(Severity.Information, Msg.Create(MsgKeys.Mg_Unrecognized_meta, name, data), br.BaseStream.Position);
                 break;
         }
-    }
-
-    private void ApplyCopyright(string copyright)
-    {
-        _copyright = copyright;
-        Mgxc.Meta.Copyright = ChartExtras.CopyrightText(copyright);
     }
 
     private void ApplyGenre(string genre)

@@ -174,6 +174,7 @@ internal static class OptionConversionCacheArtifacts
             ["bgmPreviewStart"] = OptionConversionCacheValidator.FormatInvariant(meta.BgmPreviewStart),
             ["bgmPreviewStop"] = OptionConversionCacheValidator.FormatInvariant(meta.BgmPreviewStop),
             ["bgmEnableBarOffset"] = meta.BgmEnableBarOffset.ToString(),
+            ["bgmFixedZeroOrigin"] = meta.BgmFixedZeroOrigin.ToString(),
             ["bgmBarOffset"] = OptionConversionCacheValidator.FormatInvariant(meta.BgmBarOffset),
             ["hcaEncryptionKey"] = hcaEncryptionKey.ToString(CultureInfo.InvariantCulture),
             ["hcaBitrate"] = CriConverter.DefaultBitrate.ToString(CultureInfo.InvariantCulture)

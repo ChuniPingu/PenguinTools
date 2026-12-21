@@ -9,7 +9,24 @@ PenguinTools conversion behavior and compatibility rules. See [CLI usage](cli.md
 | MGXC, UGC | MGXC, UGC, C2S |
 | C2S | MGXC, UGC |
 
-Editor output uses MGXC v4 or UGC v9. MGXC versions above 4 and UGC versions above 9 fail with `diag.error.chart_version_too_new`; [option batches](cli.md#partial-option-batches) can continue with the supported inputs.
+MGXC versions above 4 and UGC versions above 9 fail with `diag.error.chart_version_too_new`; [option batches](cli.md#partial-option-batches) can continue with the supported inputs.
+
+### Editor targets
+
+Choose an output target for `chart convert` or `music extract` with `--editor-target`. The input format is detected independently.
+
+| Target | Editor | Output |
+| ------ | ------ | ------ |
+| `auto` (default) | Official, with PenguinTools' existing approximations | MGXC v4 / UGC v9 |
+| `standard` | Margrete 1.9, with compatibility checks | MGXC v4 / UGC v9 |
+| `legacy` | Margrete 1.8, with compatibility checks | MGXC v2 / UGC v8 |
+| `extended` | Giftia's modified Margrete | MGXC v4 / UGC v9 with custom extensions |
+
+Only an explicit `extended` selection writes Giftia's format. Use it with the modified editor. The matching version numbers alone do not guarantee that an official editor can read these files.
+
+For official input and C2S extraction, `auto` keeps the existing approximation and round-trip rules below. For recognized Giftia input it checks the official target before writing. For instance, mixed SLIDE line visibility cannot be written to the official formats. Choose `extended` to keep the individual segments. Failed validation leaves the previous output intact.
+
+Both explicit official targets check for unsupported features such as zero-numerator meters, custom AIR colors and notes fully outside lanes 0–16. A directional AIR-HOLD can use MGXC when the requested UGC layout cannot represent its arrow. Margrete 1.8 also lacks NoLine SLIDEs and AIR-CRUSH rotation. Conversion to C2S reports an error for unsupported legacy Bézier curves and AIR-CRUSH paths with separately placed judgements.
 
 The format references describe the source specifications. Implementation coverage is determined by the parsers, writers, and their tests.
 
@@ -19,11 +36,13 @@ Use binary MGXC only. Do not use text MGXC: PenguinTools does not support it, an
 
 ## Input compatibility
 
-MGXC and UGC inputs use the official semantics of their declared versions, including older official versions.
+MGXC and UGC inputs use the official semantics of their declared versions, including older official versions. The reader recognizes Giftia data from MGXC extension fields, or from a UGC creator line for the modified 2.3+ series or explicit extension markers. A native 1.x creator takes precedence over inherited UGC comments. Conflicting creator declarations fail validation. Fixed-zero timing, EXFIELD, note colors and geometry alone never enable extensions. Only MGXC v4 with `xh32=1` uses signed 32-bit heights. Unmarked v4 ignores the reserved upper 16 bits. Keep original files when converting across editor families.
 
 Invalid optional metadata (C2S statistics and BPM summaries, metronome settings, and `#meta` arguments) is skipped with a warning. Damaged encoded round-trip metadata also warns and falls back to native chart records. Output continues with a warning if round-trip metadata exceeds its 64 MiB decoded-size limit; values requiring the omitted metadata cannot be restored.
 
 MGXC heights use `HSCL` (default 1) to convert to internal tenths. MGXC v4 limits rescaled heights to 0–360 when `HSCL` differs from 10, matching Margrete; its usual `HSCL=10` representation retains larger heights. Nonpositive, nonfinite, or unrepresentable scales fail with `diag.mgcrit.invalid_height_scale`.
+
+C2S widths are normalized to 1–16 before paths and AIR parents are matched, so zero-width clipping points become one lane wide. In recognized Giftia MGXC and UGC input, notes narrower than one lane are widened with `diag.warn.note_width_adjusted`; zero-width SLIDE and AIR-SLIDE clipping points are kept.
 
 MGXC round trips retain AIR-HOLD head and joint heights. C2S encodes AIR-HOLD with a custom height as a same-lane AIR-SLIDE with the original heights and action points.
 
@@ -31,7 +50,7 @@ C2S reads and writes `ASO`, `HHD`, and `HHX`, including AIR attachments. Convers
 
 C2S import reports invalid `PROGJUDGE_BPM`, `PROGJUDGE_AER`, and `TUTORIAL` values at their source lines. C2S export validates the quantized BPM timeline before writing, including a starting tempo, positive finite BPMs, and finite chart times.
 
-UGC output uses `HIPRECISION` (internal heights 0–1295) and silently clamps unencodable heights, keeping their originals in validated metadata.
+UGC output uses `HIPRECISION` (internal heights 0–1295) and silently clamps unencodable heights, keeping their originals in validated metadata. Official MGXC outputs clamp heights to 0–65535 the same way; `extended` MGXC stores signed 32-bit heights.
 
 UGC `SPDDEF`/`SPDFLD` relative note-speed definitions are retained when writing UGC and in MGXC metadata. Their playback effects are not reproduced by MGXC or C2S output; conversion reports `diag.warn.ugc_relative_speed_not_reproduced` when a non-default definition applies to a note. Unused definitions and lossless UGC saves do not produce this warning.
 
@@ -47,6 +66,8 @@ For an MGXC/UGC chart with `sofs`/`SOFFSET` enabled, audio export inserts one me
 
 C2S conversion shifts notes, long-note endpoints, speed intervals, and later tempo/meter events by that measure; the initial tempo and meter stay at tick zero. Speed intervals starting at zero remain active during the silence and extend to the shifted endpoint. Conversion diagnostic times refer to the source chart, before this shift; short-segment warnings are determined from the rounded C2S endpoints.
 
+Only `extended` migrates a chart with an opening measure to a fixed zero origin. Notes and later events move one measure later, the audio offset increases by that measure, and SOFFSET is cleared. This preserves playback timing and prevents a second shift on reimport. Original editor targets keep the existing timing model. Giftia UGC v8 exports from 2.3.0–2.3.3 use fixed-width bars unless marked otherwise. UGC v9 uses musical bars.
+
 C2S imports retain their coordinates even after edits invalidate saved snapshots. The C2S coordinate origin is retained in MGXC/UGC round-trip metadata.
 
 For example, at an initial BPM of 120 with `SOFFSET` enabled, a 4/4 chart receives 2 seconds of opening silence; a 3/4 chart receives 1.5 seconds. Notes and later timing events move by the corresponding measure. The initial BPM and meter remain at the start, and the manual audio offset is applied independently.
@@ -61,7 +82,7 @@ UMIGURI ignores SPDMOD on a timeline without a TIL definition. Margrete can crea
 
 ## Approximation and round trips
 
-MGXC retains Bezier handles; UGC and C2S expand curves. Unsupported geometry, AIR colors, and meter changes are approximated with `diag.warn.editor_approximation`; original values are retained in checksum-validated metadata. SLIDE line visibility follows the start without a warning.
+MGXC retains Bezier handles; UGC and C2S expand curves. Unsupported geometry, AIR colors, and meter changes are approximated with `diag.warn.editor_approximation`; original values are retained in checksum-validated metadata. SLIDE line visibility follows the start without a warning, except in extended-editor charts that switch the line partway through a SLIDE. C2S output splits such a SLIDE into separate paths and reports `diag.warn.c2s_segmented_slide_judgements`, because the game treats each part as its own SLIDE; start and step judgement counts can change. In-game judgement counts for these charts have not been verified.
 
 Standalone AIR uses C2S `DEF` for the direction's default color, `PNK` for inverted upward arrows, and `GRN` for inverted downward arrows. AIR-HOLD and AIR-SLIDE use `PNK` for the inverted long note. When a leading AIR record is present, it controls the long note's inversion.
 
@@ -69,7 +90,7 @@ Saved C2S record order is restored only when it preserves paths and AIR relation
 
 AIR-CRUSH axes `N/Y/Z` map to C2S `DEF/AxisY/AxisZ`. The separate C2S `Trace` style uses default X-axis lines in MGXC/UGC, with the original attribute restored from validated metadata. Colors follow palette appearance, including `PNK → Y` and `VLT → B`.
 
-MGXC stores EXTAP roles in validated metadata without repurposing native height fields. Note edits invalidate roles in the same timing group; title and artist edits preserve them.
+MGXC stores EXTAP roles in validated metadata without repurposing native height fields. Giftia MGXC and UGC output also carries a compact marker in the native copyright field for independent EX taps that overlap a long-note head. This lets PenguinTools recover their `CHR` records after an extended editor save that keeps the format marker and copyright but drops the format-specific snapshot. Official output does not add this marker. The marker is hidden from the copyright text shown by PenguinTools. A change to the matching note group invalidates its saved roles and reports a warning; unrelated edits and title changes leave them intact. If the copyright field has no room for the marker, the writer reports that it could not save round-trip metadata.
 
 In UGC output, PenguinTools retains original C2S roles in validated metadata. Title and author edits preserve restoration; note edits invalidate the affected group, including AIR attachments and EX coverage. Timing changes invalidate all note snapshots. Meters and SLA regions have separate checks, so unrelated note edits can preserve them.
 
