@@ -34,6 +34,33 @@ public sealed class ChartConversionTests
     }
 
     [Theory]
+    [InlineData(".ugc")]
+    [InlineData(".mgxc")]
+    public async Task C2sOutput_IgnoresEditorTarget(string extension)
+    {
+        var input = TestTempPaths.Create(extension);
+        var output = TestTempPaths.Create(".c2s");
+        var ct = TestContext.Current.CancellationToken;
+        try
+        {
+            await File.WriteAllTextAsync(output,
+                "RESOLUTION\t384\nBPM\t0\t0\t120\nMET\t0\t0\t4\t4\nTAP\t1\t0\t0\t4\n", ct);
+            await ConvertAsync(output, input, ct, "--editor-target", "extended");
+            File.Delete(output);
+            await ConvertAsync(input, output, ct);
+            var expected = await File.ReadAllBytesAsync(output, ct);
+            Assert.NotEmpty(expected);
+            foreach (var target in new[] { "auto", "legacy", "standard", "extended" })
+            {
+                File.Delete(output);
+                await ConvertAsync(input, output, ct, "--editor-target", target);
+                Assert.Equal(expected, await File.ReadAllBytesAsync(output, ct));
+            }
+        }
+        finally { File.Delete(input); File.Delete(output); }
+    }
+
+    [Theory]
     [InlineData(".ugc", 3, 8)]
     [InlineData(".ugc", 7, 4)]
     [InlineData(".mgxc", 3, 8)]

@@ -52,7 +52,6 @@ public static class MsgKeys
     public const string Error_Chart_format_specify_at_least_one = "diag.error.chart_format_specify_at_least_one";
     public const string Error_Chart_format_unsupported = "diag.error.chart_format_unsupported";
     public const string Error_Editor_target_invalid = "diag.error.editor_target_invalid";
-    public const string Error_Editor_target_c2s = "diag.error.editor_target_c2s";
     public const string Error_Chart_conversion_unsupported = "diag.error.chart_conversion_unsupported";
     public const string Error_Chart_version_too_new = "diag.error.chart_version_too_new";
     public const string Warn_Editor_approximation = "diag.warn.editor_approximation";

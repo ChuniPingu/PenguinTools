@@ -60,17 +60,12 @@ internal sealed class ChartOperations(AssetManager assets, IMediaValidator media
         cancellationToken.ThrowIfCancellationRequested();
         var input = FullPath(request.InputPath);
         var output = FullPath(request.OutputPath);
-        if (!Enum.IsDefined(request.EditorTarget))
+        var sourceFormat = GetChartFormat(input);
+        var targetFormat = GetChartFormat(output);
+        if (targetFormat != ChartFormat.C2s && !Enum.IsDefined(request.EditorTarget))
         {
             return ApplicationDiagnostics.Failure<ChartConvertResult>(
                 Msg.Key(MsgKeys.Error_Editor_target_invalid));
-        }
-        var sourceFormat = GetChartFormat(input);
-        var targetFormat = GetChartFormat(output);
-        if (targetFormat == ChartFormat.C2s && request.EditorTarget != EditorTarget.Auto)
-        {
-            return ApplicationDiagnostics.Failure<ChartConvertResult>(
-                Msg.Key(MsgKeys.Error_Editor_target_c2s));
         }
         var supported = sourceFormat == ChartFormat.C2s
             ? targetFormat is ChartFormat.Mgxc or ChartFormat.Ugc
