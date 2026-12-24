@@ -84,7 +84,7 @@ internal static class ChartCommands
         var option = new Option<EditorTarget>("--editor-target")
         {
             DefaultValueFactory = _ => EditorTarget.Auto,
-            Description = "Choose an editor for MGXC or UGC. Use auto for the default, standard for Margrete 1.9, legacy for Margrete 1.8, or extended for Giftia."
+            Description = "For MGXC or UGC, choose auto (official), standard (Margrete 1.9), legacy (Margrete 1.8), or extended (Giftia)."
         };
         option.AcceptOnlyFromAmong("auto", "standard", "legacy", "extended");
         return option;

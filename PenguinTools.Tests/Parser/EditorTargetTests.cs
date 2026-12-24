@@ -418,6 +418,32 @@ public sealed class EditorTargetTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StandardCurveExport_WritesSlideWithoutWarnings(bool ugc)
+    {
+        var chart = new U.Chart();
+        chart.Events.AppendChild(new U.BpmEvent { Bpm = 120 });
+        chart.Events.AppendChild(new U.BeatEvent { Numerator = 4, Denominator = 4 });
+        var slide = new U.Slide { Tick = 0, Lane = 0, Width = 4 };
+        slide.AppendChild(new U.SlideJoint { Tick = 480, Lane = 10, Width = 4, Joint = Joint.C, IsCurveControl = true });
+        slide.AppendChild(new U.SlideJoint { Tick = 960, Lane = 4, Width = 4 });
+        chart.Notes.AppendChild(slide);
+        var output = TestTempPaths.Create(ugc ? ".ugc" : ".mgxc");
+        try
+        {
+            var result = ugc ? await new UgcChartWriter(output, chart, EditorTarget.Standard).WriteAsync(Ct)
+                : await new MgxcChartWriter(new(output, chart, EditorTarget.Standard)).WriteAsync(Ct);
+            Assert.True(result.Succeeded, result.ToString());
+            Assert.Empty(result.Diagnostics.Diagnostics);
+            var saved = Assert.Single((await Read(output)).Notes.Children.OfType<U.Slide>());
+            Assert.Equal(960, saved.LastChild!.Tick.Original);
+            Assert.Contains(saved.Children, point => point.Lane > 4);
+        }
+        finally { File.Delete(output); }
+    }
+
+    [Theory]
     [InlineData(EditorTarget.Legacy, false, false)]
     [InlineData(EditorTarget.Legacy, true, false)]
     [InlineData(EditorTarget.Standard, false, false)]

@@ -19,7 +19,7 @@ internal static class EditorTargetRules
     internal static int Version(EditorTarget target, bool ugc) =>
         target == EditorTarget.Legacy ? (ugc ? 8 : 2) : (ugc ? 9 : 4);
 
-    internal static void Prepare(U.Chart chart, EditorTarget target, bool ugc, DiagnosticCollector diagnostics)
+    internal static void Prepare(U.Chart chart, EditorTarget target, bool ugc)
     {
         if (!Enum.IsDefined(target))
         {
@@ -60,15 +60,9 @@ internal static class EditorTargetRules
             Require(!chart.Extras.ClickEnabled || chart.Extras.Count(chart.Meta.BgmInitialNumerator) == chart.Meta.BgmInitialNumerator,
                 MsgKeys.MgCrit_Editor_target_click);
         }
-        var hasCurves = chart.Notes.Children.SelectMany(n => n.Children).Any(CurveExpansion.IsControl);
-        if (hasCurves)
+        if (chart.Notes.Children.SelectMany(n => n.Children).Any(CurveExpansion.IsControl))
         {
-            var before = chart.Notes.Children.Sum(n => n.Children.Count(CurveExpansion.IsControl));
             CurveExpansion.Expand(chart, preserveLegacy: target == EditorTarget.Legacy && !ugc);
-            if (before != chart.Notes.Children.Sum(n => n.Children.Count(CurveExpansion.IsControl)))
-            {
-                diagnostics.Report(new Diagnostic(Severity.Warning, Msg.Key(MsgKeys.Warn_Editor_curves_sampled)));
-            }
         }
         if (ugc)
         {

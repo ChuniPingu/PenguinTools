@@ -24,11 +24,11 @@ Choose an output target for `chart convert` or `music extract` with `--editor-ta
 
 Only `extended` writes the extensions used by Giftia 2.4.0. Older Giftia charts may use MGXC v2 or UGC v8. Selecting `legacy` writes official Margrete 1.8 files without those extensions. Matching file versions alone do not guarantee compatibility.
 
-For official input and C2S extraction, `auto` keeps the existing approximation and round-trip rules below. For recognized Giftia input it checks the official target before writing. Only Giftia supports hiding individual sections of a SLIDE. Margrete 1.9 can hide the entire line. Margrete 1.8 always shows it. Failed validation leaves the previous output intact.
+For official input and C2S extraction, `auto` keeps the existing approximation and round-trip rules below. For recognized Giftia input it checks the official target before writing. Only Giftia lets you hide the SLIDE center line on individual segments. Margrete 1.9 lets you hide the center line for the entire SLIDE. Margrete 1.8 always shows it. Failed validation leaves the previous output intact.
 
 Margrete 1.8 and 1.9 let you turn the count-in on or off. Giftia 2.4.0 also lets you set the number of clicks. The [UGC v8 and v9](formats/ugc.md#timing-and-flags) field `@CLKCNT` alone does not identify a Giftia chart. PenguinTools reads the separate `MGR_CLKCNT` marker only in recognized Giftia charts.
 
-Both explicit official targets check for unsupported features such as zero-numerator meters, custom AIR colors and notes fully outside lanes 0–16. A directional AIR-HOLD can use MGXC when the requested UGC layout cannot represent its arrow. Margrete 1.8 also lacks NoLine SLIDEs and AIR-CRUSH rotation. Conversion to C2S reports an error for unsupported legacy Bézier curves and AIR-CRUSH paths with separately placed judgements.
+Both explicit official targets check for unsupported features such as zero-numerator meters, custom AIR colors and notes fully outside lanes 0–16. A directional AIR-HOLD can use MGXC when the requested UGC layout cannot represent its arrow. Margrete 1.8 only supports the X axis for AIR-CRUSH. Set **Axis Type** to **X Axis (Normal)** or choose Margrete 1.9 to keep the Y or Z axis. Manually placed AIR-CRUSH notes in older Giftia charts require **X Axis (Normal)** and an interval of 0. Conversion to C2S stops at unsupported legacy Bézier curves or manually placed AIR-CRUSH hits. Switching to a fixed interval may change the judgement count.
 
 The format references describe the source specifications. Implementation coverage is determined by the parsers, writers, and their tests.
 
@@ -84,7 +84,7 @@ UMIGURI ignores SPDMOD on a timeline without a TIL definition. Margrete can crea
 
 ## Approximation and round trips
 
-MGXC retains Bezier handles; UGC and C2S expand curves. Unsupported geometry, AIR colors, and meter changes are approximated with `diag.warn.editor_approximation`; original values are retained in checksum-validated metadata. SLIDE line visibility follows the start without a warning, except in extended-editor charts that switch the line partway through a SLIDE. C2S output splits such a SLIDE into separate paths and reports `diag.warn.c2s_segmented_slide_judgements`, because the game treats each part as its own SLIDE; start and step judgement counts can change. In-game judgement counts for these charts have not been verified.
+MGXC retains Bezier handles; UGC and C2S expand curves. Unsupported geometry, AIR colors, and meter changes are approximated with `diag.warn.editor_approximation`; original values are retained in checksum-validated metadata. The start of a SLIDE determines whether its center line is visible. In Giftia charts, the center line can appear or disappear partway through a SLIDE. C2S splits the SLIDE at each change and reports `diag.warn.c2s_segmented_slide_judgements`. The game treats each part as a separate SLIDE, so the judgement count may change. In-game judgement counts for these charts have not been verified.
 
 Standalone AIR uses C2S `DEF` for the direction's default color, `PNK` for inverted upward arrows, and `GRN` for inverted downward arrows. AIR-HOLD and AIR-SLIDE use `PNK` for the inverted long note. When a leading AIR record is present, it controls the long note's inversion.
 

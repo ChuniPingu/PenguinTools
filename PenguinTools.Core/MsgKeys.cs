@@ -159,7 +159,6 @@ public static class MsgKeys
     public const string MgCrit_Editor_target_offscreen = "diag.mgcrit.editor_target_offscreen";
     public const string MgCrit_Editor_origin_conflict = "diag.mgcrit.editor_origin_conflict";
     public const string MgCrit_Invalid_note_width = "diag.mgcrit.invalid_note_width";
-    public const string Warn_Editor_curves_sampled = "diag.warn.editor_curves_sampled";
     public const string MgCrit_Unsupported_legacy_curve = "diag.mgcrit.unsupported_legacy_curve";
     public const string Warn_Config_invalid = "diag.warn.config_invalid";
     public const string Warn_Chart_metadata_only = "diag.warn.chart_metadata_only";

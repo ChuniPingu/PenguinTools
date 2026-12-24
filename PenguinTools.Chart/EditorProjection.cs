@@ -34,7 +34,7 @@ internal static class EditorProjection
         {
             EditorCoordinates.UseFixedOrigin(chart);
         }
-        EditorTargetRules.Prepare(chart, target, ugc, diagnostics);
+        EditorTargetRules.Prepare(chart, target, ugc);
         var version = EditorTargetRules.Version(target, ugc);
         var format = (ugc ? "UGC v" : "MGXC v") + version;
         if (!ugc)
