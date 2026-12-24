@@ -23,7 +23,7 @@ Song IDs must be integers from `0` to `2000000000`, including when resource IDs 
 
 Inspection fully parses the chart and reports metadata and diagnostics. Conversion writes the requested output file; its extension selects the output format. See [chart conversion](chart-conversion.md) for supported formats, timing, and round-trip behavior.
 
-For MGXC or UGC output, select an [editor target](chart-conversion.md#editor-targets) with `--editor-target`. The default `auto` keeps official v4/v9 output. Use `standard` for strict Margrete 1.9 checks, `legacy` for 1.8, or `extended` specifically for Giftia's modified editor. For C2S output, `chart convert` ignores `--editor-target`.
+For MGXC or UGC output, select an [editor target](chart-conversion.md#editor-targets) with `--editor-target`. The default `auto` keeps official v4/v9 output. Choose `standard` for Margrete 1.9, `legacy` for Margrete 1.8, or `extended` for Giftia. Both numbered versions check compatibility before export. For C2S output, `chart convert` ignores `--editor-target`.
 
 ```powershell
 & $cli chart convert .\charts\sample.c2s .\out\sample.mgxc --editor-target standard

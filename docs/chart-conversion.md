@@ -22,9 +22,11 @@ Choose an output target for `chart convert` or `music extract` with `--editor-ta
 | `legacy` | Margrete 1.8, with compatibility checks | MGXC v2 / UGC v8 |
 | `extended` | Giftia's modified Margrete | MGXC v4 / UGC v9 with custom extensions |
 
-Only an explicit `extended` selection writes Giftia's format. Use it with the modified editor. The matching version numbers alone do not guarantee that an official editor can read these files.
+Only `extended` writes the extensions used by Giftia 2.4.0. Older Giftia charts may use MGXC v2 or UGC v8. Selecting `legacy` writes official Margrete 1.8 files without those extensions. Matching file versions alone do not guarantee compatibility.
 
-For official input and C2S extraction, `auto` keeps the existing approximation and round-trip rules below. For recognized Giftia input it checks the official target before writing. For instance, mixed SLIDE line visibility cannot be written to the official formats. Choose `extended` to keep the individual segments. Failed validation leaves the previous output intact.
+For official input and C2S extraction, `auto` keeps the existing approximation and round-trip rules below. For recognized Giftia input it checks the official target before writing. Only Giftia supports hiding individual sections of a SLIDE. Margrete 1.9 can hide the entire line. Margrete 1.8 always shows it. Failed validation leaves the previous output intact.
+
+Margrete 1.8 and 1.9 let you turn the count-in on or off. Giftia 2.4.0 also lets you set the number of clicks. The [UGC v8 and v9](formats/ugc.md#timing-and-flags) field `@CLKCNT` alone does not identify a Giftia chart. PenguinTools reads the separate `MGR_CLKCNT` marker only in recognized Giftia charts.
 
 Both explicit official targets check for unsupported features such as zero-numerator meters, custom AIR colors and notes fully outside lanes 0–16. A directional AIR-HOLD can use MGXC when the requested UGC layout cannot represent its arrow. Margrete 1.8 also lacks NoLine SLIDEs and AIR-CRUSH rotation. Conversion to C2S reports an error for unsupported legacy Bézier curves and AIR-CRUSH paths with separately placed judgements.
 
