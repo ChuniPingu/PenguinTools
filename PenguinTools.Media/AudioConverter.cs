@@ -57,7 +57,7 @@ public class AudioConverter
 
         var pvStart = Meta.BgmPreviewStart;
         var pvStop = Meta.BgmPreviewStop;
-        if (Meta.BgmEnableBarOffset)
+        if (Meta.BgmEnableBarOffset && !Meta.BgmFixedZeroOrigin)
         {
             pvStart += Meta.BgmBarOffset;
             pvStop += Meta.BgmBarOffset;

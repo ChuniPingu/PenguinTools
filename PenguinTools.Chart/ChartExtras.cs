@@ -14,7 +14,14 @@ namespace PenguinTools.Chart;
 public sealed partial class ChartExtras
 {
     public int EditorFormatVersion { get; set; }
+    // Set from the current input, never restored from a possibly stale snapshot.
+    [JsonIgnore] internal EditorTarget? SourceEditorTarget { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SegmentSlideLines { get; set; }
+    public List<CurvePathProfile>? CurveProfiles { get; set; }
+    public List<LockedCurveProfile>? LockedCurves { get; set; }
     public List<EditorNoteProjection> EditorNoteProjections { get; set; } = [];
+    public string? EditorAirColorKey { get; set; }
     public List<EditorBeatProjection> EditorBeatProjections { get; set; } = [];
     public bool HasEditorBeatProjection { get; set; }
     public List<EditorPathProjection> EditorPathProjections { get; set; } = [];
@@ -36,6 +43,7 @@ public sealed partial class ChartExtras
         copy.BinarySnapshotValid = BinarySnapshotValid;
         copy.SpeedModelKey = SpeedModelKey;
         copy.InteropSourceText = InteropSourceText;
+        copy.SourceEditorTarget = SourceEditorTarget;
         return copy;
     }
     [GeneratedRegex(@"(?:^|;)(PT_C2S_(?:V1|LZ1)=[A-Za-z0-9+/=]+;)", RegexOptions.None, 1000)]
@@ -145,13 +153,15 @@ public sealed partial class ChartExtras
         return C2SRoundTrip.Pack(json, true).Replace("MGR_C2S_", "PT_C2S_", StringComparison.Ordinal);
     }
 
-    internal static string CopyrightText(string value)
+    internal static string CopyrightText(string value, bool extended = false)
     {
         var text = Regex.Replace(value,
             @"(?:MGR|PT)_C2S_(?:V1|LZ1)=[A-Za-z0-9+/=]+;",
             string.Empty, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         return string.Join(';', text.Split(';').Where(token =>
-            token.Trim() != FixedZeroOriginMarker && token.Trim() != PrerollBar1Marker));
+            token.Trim() != FixedZeroOriginMarker && token.Trim() != PrerollBar1Marker &&
+            (!extended || (!token.Trim().StartsWith(NativeExTapRoles.Prefix, StringComparison.Ordinal) &&
+                !token.Trim().StartsWith("MGR_CLKCNT=", StringComparison.Ordinal)))));
     }
 
     internal string CopyrightWithTiming(string value)

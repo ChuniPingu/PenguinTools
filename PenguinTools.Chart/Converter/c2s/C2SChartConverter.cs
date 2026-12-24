@@ -274,6 +274,11 @@ public partial class C2SChartConverter
         Diagnostic.TimeCalculator = Mgxc.GetCalculator();
         try
         {
+            if (Mgxc.Extras.SourceEditorTarget == EditorTarget.Extended)
+            {
+                NoteWidthRules.Validate(Mgxc);
+            }
+            Mgxc.Extras.CheckLegacyColors(Mgxc);
             CurveExpansion.Expand(Mgxc);
             UgcSpeedFields.WarnIfUnsupported(Mgxc, "C2S", Diagnostic);
             C2s.Meta = Mgxc.Meta;

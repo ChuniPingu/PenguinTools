@@ -99,6 +99,10 @@ public partial class UgcParser
 
     internal int BarTickToAbsTick(int bar, int tick)
     {
+        if (_fixedBarCoordinates)
+        {
+            return checked(bar * ChartResolution.UmiguriTick + ScaleTick(tick));
+        }
         var left = 0;
         var right = _beatAxis.Length;
         while (left < right)

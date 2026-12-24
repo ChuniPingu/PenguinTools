@@ -47,13 +47,16 @@ internal static class MusicCommands
         command.Options.Add(noJacket);
         command.Options.Add(debugTil);
         command.Options.Add(chartFormat);
+        var editorTarget = ChartCommands.EditorTargetOption();
+        command.Options.Add(editorTarget);
         var noProgress = GlobalCliOptions.AddNoProgressOption(command);
         command.SetAction((parseResult, cancellationToken) =>
             CliCommandRunner.RunWithProgressAsync("music.extract", (app, progress, ct) => app.ExtractMusicAsync(
                     new MusicExtractRequest(parseResult.GetRequiredValue(input), parseResult.GetRequiredValue(output),
                         parseResult.GetValue(jacket), parseResult.GetValue(acb), parseResult.GetValue(awb),
                         parseResult.GetValue(noAudio), parseResult.GetValue(noJacket), parseResult.GetValue(key),
-                        parseResult.GetValue(debugTil), parseResult.GetValue(chartFormat)),
+                        parseResult.GetValue(debugTil), parseResult.GetValue(chartFormat))
+                    { EditorTarget = parseResult.GetValue(editorTarget) },
                     progress, ct),
                 value => Msg.Create(MsgKeys.Cli_Msg_exported_music, value.OutputDirectory),
                 CliJsonSerializerContext.Default.MusicExtractResult, cancellationToken,

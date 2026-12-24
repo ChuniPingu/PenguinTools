@@ -123,6 +123,8 @@ public partial class MgxcParser
     private void ReadMetadata(BinaryReader br)
     {
         br.ReadBlock(HeaderMeta, ParseMeta);
+        // The extension declaration can follow the copyright field.
+        Mgxc.Meta.Copyright = ChartExtras.CopyrightText(_copyright, IsExtended);
         void WarnInvalidMetadata() => ReportAtPosition(Severity.Warning,
             Msg.Key(MsgKeys.Warn_Roundtrip_metadata_ignored), br.BaseStream.Position);
         if (_copyright.Contains("PT_C2S_", StringComparison.Ordinal))
@@ -171,6 +173,10 @@ public partial class MgxcParser
 
     private void ApplyEventMetadata()
     {
+        if (IsExtended)
+        {
+            Mgxc.Extras.ClickCount = MargreteInput.ClickCount(_copyright) ?? Mgxc.Extras.ClickCount;
+        }
         Mgxc.Extras.FixedZeroOrigin |= _hasFixedZeroOriginMarker || ChartExtras.HasFixedZeroOrigin(_copyright);
         Mgxc.Extras.PrerollBar1Applied |= _hasPrerollBar1Marker || ChartExtras.HasPrerollBar1(_copyright);
         Mgxc.Extras.ApplyCoordinateOrigin(Mgxc.Meta);
@@ -201,9 +207,19 @@ public partial class MgxcParser
 
     private void PostProcessChart()
     {
+        var payload = _notePayload.ToArray();
+        if (IsExtended)
+        {
+            SlideSegmentMetadata.ReadBinary(Mgxc, _segmentFields);
+            _curves.Apply(Mgxc, payload);
+        }
         EditorNumbers.Restore(Mgxc);
-        MgxcNoteRoles.Restore(_notePayload.ToArray(), Mgxc.Extras.MgxcNoteSnapshots,
-            Mgxc.Notes.Children.OfType<UmgrModel.ExTap>());
+        MgxcNoteRoles.Restore(payload, Mgxc.Extras.MgxcNoteSnapshots,
+            Mgxc.Notes.Children.OfType<UmgrModel.ExTap>(), _version);
+        if (IsExtended && !NativeExTapRoles.Restore(Mgxc, _copyright))
+        {
+            Diagnostic.Report(new Diagnostic(Severity.Warning, Msg.Key(MsgKeys.Warn_Ex_tap_roles_not_restored)));
+        }
         Mgxc.Extras.CheckEventView(Mgxc);
         var post = new ChartPostProcessor(Mgxc, Diagnostic, Assets);
         post.Run();
@@ -214,12 +230,20 @@ public partial class MgxcParser
         }
 
         EditorProjection.Restore(Mgxc);
+        if (IsExtended)
+        {
+            MargreteCurveMetadata.RestoreProfiles(Mgxc);
+            NoteWidthRules.Widen(Mgxc, Diagnostic);
+        }
         Mgxc.Extras.EditorFormatVersion = _version;
         Mgxc.Extras.SpeedModelKey = ChartExtras.SpeedKey(Mgxc);
         Mgxc.Extras.ParsedEventModelKey = C2SRoundTrip.OrderedViewHash(ChartExtras.EventView(Mgxc).Split('\n'));
         Mgxc.Extras.AirModelKey = C2sRoundTripKeys.FormatAirEditKey(Mgxc);
         Mgxc.Extras.SlaModelKey = C2sRoundTripKeys.FormatSlaEditKey(Mgxc);
+        Mgxc.Extras.CheckLegacyColors(Mgxc, capture: true);
         ProcessMeta();
+        Mgxc.Extras.SourceEditorTarget = IsExtended ? EditorTarget.Extended :
+            _version <= 2 ? EditorTarget.Legacy : EditorTarget.Standard;
     }
 
     private void ProcessMeta()

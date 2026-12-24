@@ -13,6 +13,8 @@ internal sealed class UgcSnapshotTracker
     private readonly List<Entry> _entries = [];
     private Entry? _current;
 
+    internal IEnumerable<U.ExTap> WrittenExTaps => _entries.Select(entry => entry.Note).OfType<U.ExTap>();
+
     // Height digits per AIR-SLIDE/AIR-CRUSH head, set by the parser from HIPRECISION.
     internal int HeightDigits { get; set; } = 1;
 
@@ -93,8 +95,11 @@ internal sealed class UgcSnapshotTracker
             extras.BinarySnapshotValid = false;
             return (matches, false, false);
         }
-        extras.BinarySnapshotValid = extras.UgcMusicalKey == MusicalKey(lines, extras);
-        if (extras.UgcContextKey != ContextKey(lines, extras))
+        // With a proven fixed coordinate origin, SOFFSET affects neither note
+        // coordinates nor audio placement, so its spelling must not invalidate roles.
+        var context = SoffsetEquivalents(lines, extras).FirstOrDefault(v => extras.UgcContextKey == ContextKey(v, extras));
+        extras.BinarySnapshotValid = SoffsetEquivalents(lines, extras).Any(v => extras.UgcMusicalKey == MusicalKey(v, extras));
+        if (context is null)
         {
             return (matches, false, false);
         }
@@ -109,6 +114,30 @@ internal sealed class UgcSnapshotTracker
             }
         }
         return (matches, true, extras.UgcSlaKey is not null && extras.UgcSlaKey == SlaKey(keys, slaSnapshot));
+    }
+
+    private static IEnumerable<string[]> SoffsetEquivalents(string[] lines, ChartExtras extras)
+    {
+        yield return lines;
+        if (extras.SourceEditorTarget != EditorTarget.Extended || !extras.UsesFixedCoordinateOrigin)
+        {
+            yield break;
+        }
+        static bool IsSoffset(string line)
+        {
+            var fields = line.Split('\t');
+            return fields.Length >= 2 && fields[0].Equals("@FLAG", StringComparison.OrdinalIgnoreCase) &&
+                fields[1].Equals("SOFFSET", StringComparison.OrdinalIgnoreCase);
+        }
+        if (!lines.Any(IsSoffset))
+        {
+            yield break;
+        }
+        foreach (var value in new[] { "TRUE", "FALSE" })
+        {
+            yield return lines.Select(l => IsSoffset(l) ? "@FLAG\tSOFFSET\t" + value : l).ToArray();
+        }
+        yield return lines.Where(l => !IsSoffset(l)).ToArray();
     }
 
     private static string? SlaKey(IEnumerable<(U.Note Note, string Key)> keys, string? snapshot)

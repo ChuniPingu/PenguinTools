@@ -11,10 +11,11 @@ using PenguinTools.Core.Metadata;
 using UmgrModel = PenguinTools.Chart.Models.umgr;
 
 namespace PenguinTools.Chart.Writer.mgxc;
-/// <summary>Writes official Margrete binary MGXC (version 4).</summary>
+/// <summary>Writes Margrete binary MGXC for the requested editor capabilities.</summary>
 public sealed class MgxcChartWriter(MgxcWriteRequest request)
 {
-    private const int Version = 4;
+    private EditorTarget Target => request.Target;
+    private int Version => EditorTargetRules.Version(Target, ugc: false);
     private const int DefaultHeight = 80;
     private const sbyte NoLineVariation = 35;
     private const string DefaultBookmarkColor = "FFFFFF";
@@ -23,6 +24,10 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
     private DiagnosticCollector _diagnostics = new();
     private bool _timingBookmarksRequired;
     private readonly List<ExTapRoleSnapshot> _writtenExTapRoles = [];
+    private readonly List<UmgrModel.ExTap> _writtenExTaps = [];
+    private readonly List<UmgrModel.Slide> _writtenSlides = [];
+    private readonly List<UmgrModel.Note> _writtenCurvePaths = [];
+    private byte[] _writtenNotePayload = [];
 
     private readonly record struct EffectCarrierKey(
         int Tick,
@@ -41,7 +46,7 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         _diagnostics = new();
         try
         {
-            _chart = EditorProjection.Create(request.Chart, ugc: false, _diagnostics);
+            _chart = EditorProjection.Create(request.Chart, ugc: false, _diagnostics, request.Target);
         }
         catch (DiagnosticException ex)
         {
@@ -93,9 +98,14 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
             var noteOffset = checked((int)payload.Position);
             WriteNotes(contentWriter);
             contentWriter.Flush();
+            var bytes = payload.ToArray();
+            if (Target == EditorTarget.Extended)
+            {
+                _writtenNotePayload = bytes[noteOffset..];
+            }
             _chart.Extras.MgxcNoteSnapshots = MgxcNoteRoles.Capture(
-                payload.ToArray().AsSpan(noteOffset), _writtenExTapRoles);
-            _chart.Extras.BinaryContentKey = Convert.ToHexString(SHA256.HashData(payload.ToArray()));
+                bytes.AsSpan(noteOffset), _writtenExTapRoles, Version);
+            _chart.Extras.BinaryContentKey = Convert.ToHexString(SHA256.HashData(bytes));
         }
         bw.Write(Encoding.ASCII.GetBytes("MGXC"));
         var sizePos = bw.BaseStream.Position;
@@ -165,9 +175,17 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         WriteStringField(bw, "atls", m.Authors);
         WriteStringField(bw, "atst", m.AuthorSites);
         WriteStringField(bw, "durl", m.DownloadUrl);
-        WriteStringField(bw, "lcpy", _timingBookmarksRequired
+        var copyright = _timingBookmarksRequired
             ? ChartExtras.CopyrightText(m.Copyright)
-            : _chart.Extras.CopyrightWithTiming(m.Copyright));
+            : _chart.Extras.CopyrightWithTiming(m.Copyright);
+        var roles = Target == EditorTarget.Extended
+            ? NativeExTapRoles.Capture(_chart.Notes.Children.OfType<UmgrModel.ExTapableNote>(), _writtenExTaps) : "";
+        if (roles.Length > 0 && Encoding.UTF8.GetByteCount(copyright) + (long)roles.Length > ushort.MaxValue)
+        {
+            _diagnostics.Report(new PathDiagnostic(Severity.Warning, Msg.Key(MsgKeys.Warn_Roundtrip_metadata_not_saved), request.Path));
+            roles = "";
+        }
+        WriteStringField(bw, "lcpy", roles + copyright);
         WriteStringField(bw, "ltyp", m.License);
         WriteStringField(bw, "lurl", m.LicenseUrl);
         WriteIntField(bw, "xver", m.ExVersion);
@@ -175,6 +193,12 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         WriteIntField(bw, "CTCK", 0);
         WriteStringField(bw, "LXFN", "");
         WriteDoubleField(bw, "HSCL", 10);
+        if (Target == EditorTarget.Extended)
+        {
+            WriteIntField(bw, "xh32", 1);
+            SlideSegmentMetadata.WriteBinary(bw, _writtenSlides);
+            MargreteCurveMetadata.Write(bw, _writtenCurvePaths, _chart.Extras, _writtenNotePayload);
+        }
         bw.Write(0);
         bw.Write((short)0);
         bw.Write((short)0);
@@ -280,7 +304,10 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
 
     private void WriteNotes(BinaryWriter bw)
     {
+        _writtenSlides.Clear();
+        _writtenCurvePaths.Clear();
         _writtenExTapRoles.Clear();
+        _writtenExTaps.Clear();
         _chart.Extras.AirAppearances.Clear();
         foreach (var tick in _chart.Extras.ClickTicks)
         {
@@ -344,6 +371,10 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
     private void WriteExTapNote(BinaryWriter bw, UmgrModel.ExTap ex)
     {
         _writtenExTapRoles.Add(RoleOf(ex));
+        if (Target == EditorTarget.Extended)
+        {
+            _writtenExTaps.Add(ex);
+        }
         WriteNote(bw, new NoteFormat(NoteType.ExTap, LongAttr.None, EffectDirection(ex.Effect), ExAttr.None, 0),
             new NotePosition(ex.Lane, ex.Width, DefaultHeight, ex.Tick.Original, ex.Timeline));
 
@@ -374,6 +405,11 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
     private void WriteSlideNote(BinaryWriter bw, UmgrModel.Slide slide, IReadOnlyDictionary<EffectCarrierKey, EffectCarrierPlan> effectCarrierPlans,
         HashSet<EffectCarrierKey> writtenEffectCarriers)
     {
+        if (Target == EditorTarget.Extended)
+        {
+            _writtenSlides.Add(slide);
+            _writtenCurvePaths.Add(slide);
+        }
         WriteExCarrierIfNeeded(bw, slide, effectCarrierPlans, writtenEffectCarriers);
         WriteNote(bw, new NoteFormat(NoteType.Slide, LongAttr.Begin, Direction.None, ExAttr.None, slide.NoLine ? NoLineVariation : (sbyte)0),
             new NotePosition(slide.Lane, slide.Width, DefaultHeight, slide.Tick.Original, slide.Timeline));
@@ -383,7 +419,11 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
             var joint = joints[i];
             var isLast = i == joints.Length - 1;
 
-            WriteNote(bw, new NoteFormat(NoteType.Slide, joint.IsCurveControl ? LongAttr.CurveControl : SlideAttr(joint.Joint, isLast), Direction.None, ExAttr.None, 0),
+            // Ground SLIDE uses Control even at its tail. EndNoAct belongs to
+            // AIR paths; native ground exporters can drop it or add a judgement.
+            var attr = joint.IsCurveControl ? LongAttr.CurveControl
+                : Target != EditorTarget.Auto && joint.Joint == Joint.C ? LongAttr.Control : SlideAttr(joint.Joint, isLast);
+            WriteNote(bw, new NoteFormat(NoteType.Slide, attr, Direction.None, ExAttr.None, 0),
                 new NotePosition(joint.Lane, joint.Width, DefaultHeight, joint.Tick.Original, joint.Timeline));
 
             if (isLast)
@@ -443,10 +483,17 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         WriteAirSlide(bw, airSlide);
     }
 
-    private static void WriteAirCrashNote(BinaryWriter bw, UmgrModel.AirCrash crash)
+    private void WriteAirCrashNote(BinaryWriter bw, UmgrModel.AirCrash crash)
     {
         var crashAxis = crash.Attr switch { AirLadderAttr.AxisY => ExAttr.AxisY, AirLadderAttr.AxisZ => ExAttr.AxisZ, _ => ExAttr.None };
-        WriteNote(bw, new NoteFormat(NoteType.AirCrush, LongAttr.Begin, Direction.None, crashAxis, CrushVariation(crash.Color)),
+        var direction = Version < 3 ? crash.Attr switch
+        {
+            AirLadderAttr.AxisY => Direction.RotateLeft,
+            AirLadderAttr.AxisZ => Direction.RotateRight,
+            _ => Direction.None
+        } : Direction.None;
+        WriteNote(bw, new NoteFormat(NoteType.AirCrush, LongAttr.Begin, direction,
+                crash.HasExplicitJudgements ? ExAttr.HasNote : Version < 3 ? ExAttr.None : crashAxis, CrushVariation(crash.Color)),
             new NotePosition(crash.Lane, crash.Width, Height(crash.Height), crash.Tick.Original, crash.Timeline), crash.Density.Original);
 
         var crashJoints = crash.Children.OfType<UmgrModel.AirCrashJoint>().ToArray();
@@ -455,9 +502,10 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
             var joint = crashJoints[i];
             var longAttr = i == crashJoints.Length - 1
                 ? LongAttr.End
-                : LongAttr.Control;
+                : crash.HasExplicitJudgements && joint.IsJudgement ? LongAttr.Step : LongAttr.Control;
 
-            WriteNote(bw, new NoteFormat(NoteType.AirCrush, longAttr, Direction.None, ExAttr.None, 0),
+            WriteNote(bw, new NoteFormat(NoteType.AirCrush, longAttr, Direction.None,
+                    crash.HasExplicitJudgements && joint.IsJudgement ? ExAttr.HasNote : ExAttr.None, 0),
                 new NotePosition(joint.Lane, joint.Width, Height(joint.Height), joint.Tick.Original, joint.Timeline));
         }
     }
@@ -490,6 +538,18 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         }
 
         _writtenExTapRoles.Add(new(plan.Role, UmgrModel.AirActionCarrierParent.None, Joint.D, false));
+        if (Target == EditorTarget.Extended)
+        {
+            _writtenExTaps.Add(new UmgrModel.ExTap
+            {
+                Tick = note.Tick,
+                Lane = note.Lane,
+                Width = note.Width,
+                Timeline = plan.Timeline,
+                Effect = plan.Effect,
+                Role = plan.Role
+            });
+        }
         WriteNote(bw, new NoteFormat(NoteType.ExTap, LongAttr.None, EffectDirection(plan.Effect), ExAttr.None, 0),
             new NotePosition(note.Lane, note.Width, DefaultHeight, note.Tick.Original, plan.Timeline));
     }
@@ -538,7 +598,7 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         }
     }
 
-    private static void WritePairedAirIfNeeded(
+    private void WritePairedAirIfNeeded(
         BinaryWriter bw,
         UmgrModel.PositiveNote parent)
     {
@@ -583,6 +643,10 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         BinaryWriter bw,
         UmgrModel.AirSlide airSlide)
     {
+        if (Target == EditorTarget.Extended)
+        {
+            _writtenCurvePaths.Add(airSlide);
+        }
         _chart.Extras.AirAppearances.Add(new AirAppearance(ChartExtras.AirKey(airSlide), airSlide.Color, airSlide.Direction));
         var inversion = AirEx(airSlide.Color);
         WriteAirBase(bw, airSlide.Direction, inversion, airSlide);
@@ -616,6 +680,10 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         }
 
         _writtenExTapRoles.Add(RoleOf(carrier));
+        if (Target == EditorTarget.Extended)
+        {
+            _writtenExTaps.Add(carrier);
+        }
 
         WriteNote(bw, new NoteFormat(NoteType.ExTap, LongAttr.None, EffectDirection(carrier.Effect), ExAttr.None, 0),
             new NotePosition(carrier.Lane, carrier.Width, DefaultHeight, carrier.Tick.Original, carrier.Timeline));
@@ -624,7 +692,7 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
     private static ExTapRoleSnapshot RoleOf(UmgrModel.ExTap note) =>
         new(note.Role, note.AirActionParent, note.AirActionParentJoint, note.AirActionParentIsEx);
 
-    private static void WriteAirBase(
+    private void WriteAirBase(
         BinaryWriter bw,
         AirDirection direction,
         ExAttr inversion,
@@ -650,7 +718,7 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
 
     private readonly record struct NotePosition(int Lane, int Width, int NativeHeight, int Tick, int Timeline);
 
-    private static void WriteNote(BinaryWriter bw, NoteFormat format, NotePosition position, int? optionValue = null)
+    private void WriteNote(BinaryWriter bw, NoteFormat format, NotePosition position, int? optionValue = null)
     {
         var (type, longAttr, direction, exAttr, variationId) = format;
         var (lane, width, height, tick, timeline) = position;
@@ -659,11 +727,27 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
         bw.Write((sbyte)direction);
         bw.Write((sbyte)exAttr);
         bw.Write(variationId);
-        bw.Write((byte)0);
-        bw.Write(checked((byte)width));
-        bw.Write(checked((sbyte)lane));
-        bw.Write(checked((ushort)height));
-        bw.Write((ushort)0);
+        if (Version < 3)
+        {
+            bw.Write(checked((sbyte)lane));
+            bw.Write(checked((short)width));
+            bw.Write(height);
+        }
+        else
+        {
+            bw.Write((byte)0);
+            bw.Write(checked((byte)width));
+            bw.Write(checked((sbyte)lane));
+            if (Target == EditorTarget.Extended)
+            {
+                bw.Write(height);
+            }
+            else
+            {
+                bw.Write(checked((ushort)height));
+                bw.Write((ushort)0);
+            }
+        }
         bw.Write(tick);
         bw.Write(timeline);
         if (optionValue is { } option)
@@ -891,6 +975,7 @@ public sealed class MgxcChartWriter(MgxcWriteRequest request)
     {
         None = 0x00,
         Invert = 0x01,
+        HasNote = 0x02,
         AxisY = 0x04,
         AxisZ = 0x05
     }

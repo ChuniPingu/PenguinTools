@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using PenguinTools.Chart;
 using PenguinTools.Core;
 using PenguinTools.Core.Asset;
 using PenguinTools.Core.Diagnostic;
@@ -110,7 +111,10 @@ public sealed record ChartConvertOverrides(
 public sealed record ChartConvertRequest(
     string InputPath,
     string OutputPath,
-    ChartConvertOverrides? Overrides = null);
+    ChartConvertOverrides? Overrides = null)
+{
+    public EditorTarget EditorTarget { get; init; }
+}
 
 public sealed record ChartConvertResult(
     string InputPath,
@@ -379,7 +383,10 @@ public sealed record MusicExtractRequest(
     bool NoJacket = false,
     ulong? HcaKey = null,
     bool DebugTil = false,
-    ChartFormat OutputFormat = ChartFormat.Mgxc);
+    ChartFormat OutputFormat = ChartFormat.Mgxc)
+{
+    public EditorTarget EditorTarget { get; init; }
+}
 
 public sealed record MusicExtractChartSummary(
     int SongId,
